@@ -101,7 +101,7 @@ FROM generate_series(1, 200000) gs;
 INSERT INTO perf_test.Consumo_Servico (id_reserva, id_servico, quantidade, data_consumo, valor_total_item)
 SELECT
     r.id_reserva,
-    1 + (gs % 56)::int,  -- id_servico (originais + novos)
+    1 + ((r.id_reserva * 2 + gs) % 56)::int,  -- id_servico: distribui os consumos entre 56 servicos
     1 + (gs % 5)::int,   -- quantidade 1-5
     r.data_entrada_prevista + INTERVAL '1 day' * (gs % 7) + TIME '12:00',
     (10 + (gs % 200))::numeric(10,2) * (1 + (gs % 5))
