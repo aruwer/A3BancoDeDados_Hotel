@@ -132,11 +132,11 @@ Porta 5432 ocupada? Use `PG_PORT=5433 docker compose up -d --wait`. Mudou um `.s
 
 ### 4.2 O que foi testado
 
-285 testes em pytest + psycopg, rodando contra o banco do compose (cada teste é revertido com ROLLBACK; os de concorrência usam duas conexões reais e apagam o que criaram). Os testes seguem os requisitos de `regras.md`, não o código. O roteiro BDD completo (Given/When/Then) está em [`tests/casos-de-teste/roteiro-ct.md`](tests/casos-de-teste/roteiro-ct.md).
+289 testes em pytest + psycopg, rodando contra o banco do compose (cada teste é revertido com ROLLBACK; os de concorrência usam duas conexões reais e apagam o que criaram). Os testes seguem os requisitos de `regras.md`, não o código. O roteiro BDD completo (Given/When/Then) está em [`tests/casos-de-teste/roteiro-ct.md`](tests/casos-de-teste/roteiro-ct.md).
 
 | Arquivo de teste (`tests/unit/`) | Nº de testes | O que verifica |
 |---|---|---|
-| `test_ct_u_constraints.py` | 82 | Constraints barram dado inválido (datas, status, desconto 0/5/10, 30 noites, CPF/e-mail únicos, FKs `RESTRICT`); toda constraint tem nome (`pk_`, `uk_`, `fk_`, `ck_`) |
+| `test_ct_u_constraints.py` | 86 | Constraints barram dado inválido (datas, status, desconto 0/5/10, 30 noites, CPF/e-mail únicos, FKs `RESTRICT`); toda constraint tem nome (`pk_`, `uk_`, `fk_`, `ck_`) |
 | `test_ct_u_cancelar_reserva.py` | 38 | Caminho feliz e erros de `cancelar_reserva`: multa nas fronteiras de 7, 6, 2, 1 e 0 dias, NO-SHOW, estorno e valor devido |
 | `test_ct_u_fazer_checkout.py` | 65 | Caminho feliz e erros de `fazer_checkout`: 12:00:00 e 12:00:01, 18:00:00 e 18:00:01, fidelidade com 4, 5, 9 e 10 estadias, quarto em LIMPEZA |
 | `test_ct_u_trigger_sobreposicao.py` | 21 | Overbooking barrado em INSERT e UPDATE direto, incluindo as fronteiras de data |
@@ -144,8 +144,8 @@ Porta 5432 ocupada? Use `PG_PORT=5433 docker compose up -d --wait`. Mudou um `.s
 | `test_ct_u_concorrencia.py` | 6 | Duas sessões ao mesmo tempo: overbooking (datas iguais e parcialmente sobrepostas), dois cancelamentos e dois check-outs da mesma reserva (a segunda sessão espera e recebe `HOTEL-005` ou `HOTEL-007`), quartos diferentes sem bloqueio e ROLLBACK da primeira sessão |
 | `test_ct_u_consultas.py` | 13 | As 10 consultas com resultado esperado calculado à mão; as técnicas exigidas (JOIN, window, agregação, `NOT EXISTS`) |
 | `test_ct_u_contrato_procedures.py` | 18 | Contrato das procedures e do trigger (códigos de erro estáveis, sem COMMIT) e consistência financeira dos dados de exemplo |
-| `test_ct_u_indices.py` | 4 | Os 4 índices existem, cobrem as colunas previstas e toda FK usada em JOIN tem índice |
-| **Total** | **285** | |
+| `test_ct_u_indices.py` | 4 | Os 6 índices existem, cobrem as colunas previstas e toda FK usada em JOIN tem índice |
+| **Total** | **289** | |
 
 Há também `tests/test_procedures.sql` e `tests/test_trigger_sobreposicao.sql`, para rodar no `psql`.
 
@@ -172,7 +172,7 @@ Limitação conhecida: a Q09 considera **todos** os serviços; o planejamento pe
 
 ## 5. Performance
 
-Quatro índices em [`postgresql/04_indices.sql`](postgresql/04_indices.sql):
+Seis índices (cinco em FKs usadas em JOIN e um de busca) em [`postgresql/04_indices.sql`](postgresql/04_indices.sql):
 
 | Índice | Para quê |
 |---|---|
@@ -180,6 +180,10 @@ Quatro índices em [`postgresql/04_indices.sql`](postgresql/04_indices.sql):
 | `idx_consumo_reserva` (`Consumo_Servico.id_reserva`) | FK da associativa: consumos de uma reserva (Q03, Q07, Q09, check-out) |
 | `idx_reserva_status_entrada` (`Reserva.status_reserva`, `data_entrada_prevista`) | Busca: chegadas por situação e data de entrada (Q02) |
 | `idx_reserva_quarto` (`Reserva.id_quarto`) | FK usada em JOIN e na busca de conflito por quarto do trigger `trg_reserva_sobreposicao` (Q01, Q02, Q04, Q08, Q10) |
+| `idx_quarto_categoria` (`Quarto.id_categoria`) | FK usada em JOIN: categoria do quarto (Q01, Q02, Q04, Q06, Q08, Q10) |
+| `idx_consumo_servico` (`Consumo_Servico.id_servico`) | FK da associativa usada em JOIN: consumos de um serviço (Q07, Q09) |
+
+`Cancelamento.id_reserva` já é indexada pelo `UNIQUE`. `Pagamento.id_reserva` não entra em JOIN nas consultas nem na aplicação.
 
 **Como medir** (massa de 200 mil reservas em um esquema à parte, `perf_test`, sem tocar no esquema do projeto):
 
@@ -188,18 +192,20 @@ docker compose exec -T postgres psql -U hotel -d hotel -f /dev/stdin < performan
 docker compose exec -T postgres psql -U hotel -d hotel -f /dev/stdin < performance/medir_antes_depois.sql
 ```
 
-O segundo script mede 4 consultas antes e depois dos índices (5 execuções cada, com `EXPLAIN (ANALYZE, BUFFERS)`) e devolve a mediana do tempo e o plano real. A saída completa está em [`performance/explain_antes_depois.txt`](performance/explain_antes_depois.txt).
+O segundo script mede 6 consultas antes e depois dos índices (5 execuções cada, com `EXPLAIN (ANALYZE, BUFFERS)`) e devolve a mediana do tempo e o plano real. A saída completa está em [`performance/explain_antes_depois.txt`](performance/explain_antes_depois.txt).
 
 | Consulta | Índice criado | Plano antes | Plano depois | Tempo antes | Tempo depois |
 |---|---|---|---|---|---|
-| A: reservas de um hóspede (JOIN) | `idx_reserva_hospede` | `Parallel Seq Scan` em `reserva` + `Sort` | `Index Scan` + `Sort` pequeno | 9,057 ms | 0,038 ms (238×) |
-| B: consumos de uma reserva (JOIN) | `idx_consumo_reserva` | `Parallel Seq Scan` em `consumo_servico` | `Index Scan` + `Merge Join` | 9,372 ms | 0,016 ms (586×) |
-| C: chegadas dos próximos 7 dias | `idx_reserva_status_entrada` | `Parallel Seq Scan` + `Sort` | `Bitmap Index Scan` + `Sort` | 11,887 ms | 0,126 ms (94×) |
-| D: busca de conflito por quarto | `idx_reserva_quarto` | `Parallel Seq Scan` (100 mil linhas removidas por worker) | `BitmapAnd` de `idx_reserva_quarto` e `idx_reserva_status_entrada` | 10,309 ms | 1,352 ms (7,6×) |
+| A: reservas de um hóspede (JOIN) | `idx_reserva_hospede` | `Parallel Seq Scan` em `reserva` + `Sort` | `Bitmap Index Scan` + `Sort` pequeno | 10,829 ms | 0,039 ms (278×) |
+| B: consumos de uma reserva (JOIN) | `idx_consumo_reserva` | `Parallel Seq Scan` em `consumo_servico` | `Index Scan` + `Hash Join` | 10,583 ms | 0,022 ms (481×) |
+| C: chegadas dos próximos 7 dias | `idx_reserva_status_entrada` | `Parallel Seq Scan` + `Sort` | `Bitmap Index Scan` + `Sort` | 12,530 ms | 0,192 ms (65×) |
+| D: busca de conflito por quarto | `idx_reserva_quarto` | `Parallel Seq Scan` em `reserva` | `BitmapAnd` de `idx_reserva_quarto` e `idx_reserva_status_entrada` | 11,316 ms | 1,520 ms (7,4×) |
+| E: quartos de uma categoria (JOIN) | `idx_quarto_categoria` | `Seq Scan` em `quarto` | `Seq Scan` em `quarto` (sem mudança) | 0,028 ms | 0,022 ms (1,3×) |
+| F: consumos de um serviço (JOIN) | `idx_consumo_servico` | `Seq Scan` em `consumo_servico` | `Bitmap Index Scan` + `Bitmap Heap Scan` | 11,508 ms | 2,605 ms (4,4×) |
 
-**O que mudou no plano:** nas quatro consultas o PostgreSQL trocou a leitura da tabela inteira (`Seq Scan` sobre 200 mil reservas ou 240 mil consumos) por busca no índice. Na D o ganho é menor porque o plano combina dois índices (`BitmapAnd`), e parte do ganho vem do `idx_reserva_status_entrada`, não só do novo; a medição não separa os dois efeitos.
+**O que mudou no plano:** em A, B, C, D e F o PostgreSQL trocou a leitura da tabela inteira (200 mil reservas ou 240 mil consumos) por busca no índice. Na D o plano combina dois índices (`BitmapAnd`), e a medição não separa o efeito de cada um. Na F o ganho é menor porque o serviço escolhido tem cerca de 4,3 mil consumos, que ainda precisam ser lidos e agregados. **Na E o índice não é usado:** `quarto` tem só 200 linhas, que cabem em poucas páginas, e ler a tabela inteira é mais barato; a diferença de tempo é ruído. O índice existe porque a FK é usada em JOIN.
 
-**Condições da medição (2026-11-26):** PostgreSQL 17.12 em contêiner Docker (`postgres:17`) numa máquina Windows, com 200 mil reservas, 240 mil consumos e 5 mil hóspedes; mediana de 5 execuções por consulta, com cache quente. Os tempos mudam de máquina para máquina; vale refazer a medição antes da entrega.
+**Condições da medição (2026-11-29):** PostgreSQL 17.12 em contêiner Docker (`postgres:17`) numa máquina Windows, com 200 mil reservas, 240 mil consumos e 5 mil hóspedes; mediana de 5 execuções por consulta, com cache quente. Os tempos mudam de máquina para máquina. Nesta medição foi corrigida a carga de massa, que concentrava todos os consumos em apenas 2 serviços.
 
 ---
 
@@ -222,8 +228,8 @@ Só o que de fato aconteceu; cada linha tem registro correspondente na seção 7
 ## 7. Uso de IA
 
 **Ferramentas e modelos:** Claude Sonnet 5.5 (pelo chat do claude.ai e pelo Claude Code, na frente de testes); Gemini 3.1 Pro (DER e DDL iniciais); OpenCode com Nemotron 3 (Docker e pgAdmin; a versão exata está no log de João). **Skills do repositório:** nenhuma.
-**Configuração versionada:** `opencode.json` (push negado, comandos com `ask`) e `AGENTS.md`. Nenhuma ferramenta executou `git push`. Nenhum dado pessoal real foi enviado: os dados de exemplo são fictícios.
-**Logs completos:** [`docs/ia-log.md`](docs/ia-log.md) (18 registros), [`docs/log-AI-Amanda.md`](docs/log-AI-Amanda.md), [`docs/Log-IA-Joao`](docs/Log-IA-Joao) e [`docs/log_AI_DER_DLL.md`](docs/log_AI_DER_DLL.md).
+**Configuração versionada:** `opencode.json` (`git push` negado e demais comandos com `ask`, no formato `permissions` da documentação atual do OpenCode) e `AGENTS.md`. Nenhuma ferramenta executou `git push`. Nenhum dado pessoal real foi enviado: os dados de exemplo são fictícios.
+**Logs completos:** [`docs/ia-log.md`](docs/ia-log.md) (23 registros), [`docs/log-AI-Amanda.md`](docs/log-AI-Amanda.md), [`docs/Log-IA-Joao`](docs/Log-IA-Joao) e [`docs/log_AI_DER_DLL.md`](docs/log_AI_DER_DLL.md).
 
 ### 7.1 Registros
 
@@ -238,6 +244,7 @@ Só o que de fato aconteceu; cada linha tem registro correspondente na seção 7
 | 7 | `performance/medir_antes_depois.sql` | (Claude) Script de medição do `EXPLAIN` antes e depois | **Erro real:** usava nomes de colunas de outro esquema e comandos do `psql` que o pgAdmin não entende | Reescrito em SQL puro com os nomes reais das colunas |
 | 8 | `tests/unit/test_ct_u_consultas.py` | (Claude) Testes das 10 consultas com valor esperado à mão | **Erro real:** rodar o arquivo inteiro como uma instrução escondeu que só a Q08 estava quebrada | Cada consulta passou a rodar isolada; a Q08 foi corrigida e todos os testes passam |
 | 9 | `regras.md`, `README.md`, `AGENTS.md` | (Claude) Alinhar nomes de status e caminhos ao DDL | **Omissão:** o relatório listava só os três nomes de status que divergiam do DDL; o banco também usa `PENDENTE`, que a documentação não citava | `PENDENTE` incluído no `regras.md`; caminhos corrigidos; testes impedem a volta |
+| 10 | `postgresql/03_consultas.sql`, `postgresql/04_indices.sql`, `performance/carga_massa.sql` | (Claude) Revisão final contra o enunciado | **Erro real:** comentários de Q05, Q06, Q07 e Q09 contradiziam os dados; a justificativa limitava os índices a 3 e deixava duas FKs de JOIN sem índice; a massa dava consumos a só 2 serviços; `opencode.json` fora do formato documentado. Revisões anteriores da própria IA não tinham apontado | Comentários refeitos a partir da execução das 10 consultas, 2 índices criados e medidos (um sem ganho, registrado), carga corrigida, 4 colunas `NOT NULL` como no DER, e-mails `example.com`; 289 testes |
 
 ### 7.2 Reflexão do grupo
 
@@ -250,8 +257,8 @@ Só o que de fato aconteceu; cada linha tem registro correspondente na seção 7
 
 ### Checklist antes da tag v1.0.0
 
-- [ ] `docker compose up -d --wait` sobe do zero, sem erro
-- [ ] `docker compose run --rm testes` verde (285 testes)
+- [x] `docker compose up -d --wait` sobe do zero, sem erro
+- [x] `docker compose run --rm testes` verde (289 testes)
 - [x] `performance/explain_antes_depois.txt` gerado e a tabela da seção 5 preenchida com a saída real (refazer a medição antes da entrega, se o DDL mudar)
 - [x] Imagem do DER gerada (seção 2) e adicionada ao README (gerar de novo se o `.puml` mudar)
 - [ ] Nenhuma senha real, chave de API ou `.env` no Git (`git log -p`)
