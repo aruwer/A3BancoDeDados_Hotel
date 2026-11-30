@@ -2,7 +2,8 @@
 #
 #   docker compose up -d --wait                         # banco pronto, com esquema, dados, procedures e índices
 #   docker compose run --rm testes                      # verificação automatizada (pytest)
-#   docker compose run --rm app                         # aplicação (psycopg)
+#   docker compose run --rm app                         # aplicação oficial (psycopg)
+#   docker compose --profile apps up -d api             # interface web complementar (http://127.0.0.1:8000)
 #   docker compose down -v                              # apaga os dados: a próxima subida recarrega os scripts
 #
 # Os scripts de /docker-entrypoint-initdb.d só rodam na PRIMEIRA subida de um volume novo.
@@ -52,6 +53,18 @@ services:
     volumes: [".:/app"]
     environment: *conexao
     command: ["python", "python/main.py"]
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.python
+    profiles: ["apps"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: [".:/app"]
+    environment: *conexao
+    command: ["uvicorn", "python.api:app", "--host", "0.0.0.0", "--port", "8000"]
 
 volumes:
   pg_dados:
