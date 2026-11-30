@@ -53,17 +53,5 @@ services:
     environment: *conexao
     command: ["python", "python/main.py"]
 
-  api:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.python
-    ports:
-      - "8000:8000"
-    depends_on:
-      postgres: {condition: service_healthy}
-    volumes: [".:/app"]
-    environment: *conexao
-    command: ["uvicorn", "python.api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
-
 volumes:
   pg_dados:
