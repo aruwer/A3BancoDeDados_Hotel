@@ -172,7 +172,7 @@ def test_ct_u09_email_duplicado_e_recusado(conn):
     """When outro hóspede usa o e-mail do hóspede 1
     Then recusa com uk_hospede_email"""
     estado, constraint = erro_banco(
-        conn, "INSERT INTO hospede (cpf,nome_completo,email) VALUES ('00000000001','X','ana.lima@gmail.com')")
+        conn, "INSERT INTO hospede (cpf,nome_completo,email) VALUES ('00000000001','X','ana.lima@example.com')")
     assert (estado, constraint) == (UNICO, "uk_hospede_email")
 
 
@@ -478,3 +478,16 @@ def test_ct_m25_caminhos_citados_existem(doc):
     citados = set(re.findall(r"\bdocs/[\w./-]+\.md\b", texto))
     citados |= set(re.findall(r"\]\(((?!https?:)[\w./-]+\.md)\)", texto))
     assert [c for c in citados if not (RAIZ / c).exists()] == []
+
+
+@pytest.mark.parametrize("tabela,coluna", [
+    ("reserva", "data_reserva"), ("reserva", "percentual_desconto"),
+    ("cancelamento", "data_cancelamento"), ("consumo_servico", "data_consumo")])
+def test_ct_u10_colunas_obrigatorias_no_der_sao_not_null(conn, tabela, coluna):
+    """Given uma coluna marcada como obrigatória (*) no DER
+    When leio o catálogo
+    Then ela é NOT NULL no banco"""
+    nula = conn.execute(
+        "SELECT is_nullable FROM information_schema.columns "
+        "WHERE table_schema='public' AND table_name=%s AND column_name=%s", (tabela, coluna)).fetchone()[0]
+    assert nula == "NO"

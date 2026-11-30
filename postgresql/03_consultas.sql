@@ -136,13 +136,13 @@ ORDER BY q.numero_quarto;
 -- A receita de uma estadia conta no mês da data_saida_prevista; só aparecem meses com
 --   receita. O acumulado reinicia a cada ano.
 -- Resultado esperado: a divisão por mês depende do dia em que a consulta roda, porque as
---   datas do 02_inserts.sql são relativas a hoje. Para uma execução em 16/11/2026:
---   2026-07 |   675.00 |   675.00   (reserva 21, que sai em hoje - 119)
---   2026-10 |  5150.00 |  5825.00   (reservas 1, 3 e 4: 1080 + 1650 + 2420)
---   2026-11 |  4270.00 | 10095.00   (reservas 2, 5, 6, 7, 8 e 9: 470 + 600 + 1200 + 800 + 800 + 400)
---   (exemplo para uma execução em 26/11/2026; os meses sem receita não aparecem)
--- Em qualquer dia, a soma de receita_mes é 10095.00 e o último acumulado do ano chega a
---   10095.00 (se as estadias não cruzarem a virada do ano).
+--   datas do 02_inserts.sql são relativas a hoje; os meses sem receita não aparecem.
+--   Exemplo para uma execução em 29/11/2026:
+--   2026-08 |   675.00 |   675.00
+--   2026-10 |  3500.00 |  4175.00
+--   2026-11 |  5920.00 | 10095.00
+--   Em qualquer dia, a soma de receita_mes é 10095.00 e, se as estadias não cruzarem a
+--   virada do ano, o último acumulado também é 10095.00.
 SELECT TO_CHAR(mes, 'YYYY-MM') AS mes,
        receita_mes,
        SUM(receita_mes) OVER (
@@ -165,12 +165,11 @@ ORDER BY mes;
 --   das reservas feitas?
 -- Taxa = reservas CANCELADA / todas as reservas da categoria (qualquer status).
 -- NO-SHOW não conta como cancelamento.
--- Fronteira nos dados: Superior (1 de 7 = 14,3) fica de fora e Standard (2 de 8 = 25,0) entra. NÃO há categoria em exatamente 20 por cento
---   nesta carga; para provar o "acima de", acrescente reservas (por exemplo, Standard com 10 reservas e 2 canceladas).
--- Resultado esperado (calculado a partir do 02_inserts.sql; conferir rodando no psql):
---   Suíte    | 3 | 1 | 33.3   (reserva 13 cancelada, de 3: 3, 4 e 13)
---   Standard (10 reservas, 2 canceladas = 20.0 exato; a 17 é NO-SHOW e não conta) NÃO aparece: é "acima de 20%".
---   Superior (8 reservas, 1 cancelada = 12.5) NÃO aparece.
+-- Fronteira nos dados: a Standard tem 2 canceladas em 10 reservas, exatamente 20,0%, e NÃO
+--   aparece, porque a regra é "acima de 20%". A reserva 17 (NO-SHOW) não conta como cancelada.
+-- Resultado esperado (1 linha):
+--   Suíte    | 3 | 1 | 33.3   (reserva 13 cancelada, entre as reservas 3, 4 e 13)
+--   A Superior (1 de 8 = 12,5%) também fica de fora.
 SELECT c.nome_categoria,
        COUNT(*) AS total_reservas,
        COUNT(*) FILTER (WHERE r.status_reserva = 'CANCELADA') AS canceladas,
@@ -186,7 +185,8 @@ ORDER BY taxa_cancelamento DESC, c.nome_categoria;
 -- @Q07 · Participação de cada serviço na receita de consumo (LEFT JOIN + window sobre agregação)
 -- Pergunta: Que percentual da receita de consumos vem de cada serviço?
 -- Serviço nunca consumido aparece com 0 (LEFT JOIN). Percentual = receita_servico / SUM(receita) OVER ().
--- Fronteira nos dados: nesta carga nenhum serviço está empatado e todos foram consumidos; o LEFT JOIN e o 0 por cento só se provam com um serviço sem consumo.
+-- Fronteira nos dados: o serviço 8 (Passeio turístico) nunca foi consumido e aparece com 0 (prova
+--   o LEFT JOIN); Lavanderia e Translado aeroporto empatam em 90.00 (desempate por nome).
 -- Receita de consumo = soma de valor_total_item (quantidade x preço copiado no lançamento).
 -- Resultado esperado (calculado a partir do 02_inserts.sql; conferir rodando no psql):
 --   Jantar              | 630.00 | 34.8
@@ -257,9 +257,10 @@ ORDER BY t.data_saida_prevista DESC, t.nome_completo;
 -- @Q09 · Hóspedes que consumiram TODOS os serviços (divisão relacional / NOT EXISTS duplo)
 -- Pergunta: Quais hóspedes já consumiram todos os serviços do catálogo?
 -- Como não há coluna 'categoria' em Servico, considera-se TODOS os serviços cadastrados.
--- Fronteira nos dados: Ricardo usou 3 dos 6 serviços (Café da manhã, Jantar e Estacionamento): é o mais próximo, e não entra.
--- Resultado esperado (calculado a partir do 02_inserts.sql; conferir rodando no psql): 0 linhas: a Larissa usou 7 dos 8 serviços (falta o Passeio turístico).
---   Para a consulta provar algo, acrescente um hóspede que consumiu os 8 serviços.
+-- Fronteira nos dados: a Larissa usou 7 dos 8 serviços (falta o Passeio turístico) e não entra.
+-- Resultado esperado: 0 linhas, porque nenhum hóspede usou os 8 serviços.
+--   O caso positivo é coberto por teste (tests/unit/test_ct_u_consultas.py), que acrescenta os
+--   consumos que faltam e confere que só o hóspede completo aparece.
 SELECT h.id_hospede, h.nome_completo
 FROM Hospede h
 WHERE EXISTS (SELECT 1 FROM Servico)
@@ -289,12 +290,12 @@ ORDER BY h.nome_completo;
 --   Standard    | CHECK-OUT | 5 |  2945.00
 --   Standard    | NO-SHOW   | 1 |   200.00
 --   Standard    | SUBTOTAL  | 8 |  3445.00
---   Superior    | CANCELADA | 1 |   150.00
---   Superior    | CHECK-OUT | 3 |  3080.00
---   Superior    | SUBTOTAL  | 4 |  3230.00
 --   Suíte       | CANCELADA | 1 |     0.00
 --   Suíte       | CHECK-OUT | 2 |  4070.00
 --   Suíte       | SUBTOTAL  | 3 |  4070.00
+--   Superior    | CANCELADA | 1 |   150.00
+--   Superior    | CHECK-OUT | 3 |  3080.00
+--   Superior    | SUBTOTAL  | 4 |  3230.00
 --   TOTAL GERAL |           |15 | 10745.00
 SELECT CASE WHEN GROUPING(c.nome_categoria) = 1 THEN 'TOTAL GERAL' ELSE c.nome_categoria END AS categoria_quarto,
        CASE

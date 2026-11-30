@@ -11,9 +11,9 @@ def _indices(conn):
 
 def test_ct_u190_existem_os_indices_da_aplicacao(conn):
     """When consulto pg_indexes ignorando índices de PK e UK
-    Then existem idx_reserva_hospede, idx_consumo_reserva, idx_reserva_status_entrada e idx_reserva_quarto (e nenhum a mais)"""
-    assert sorted(_indices(conn)) == ["idx_consumo_reserva", "idx_reserva_hospede", "idx_reserva_quarto",
-                                      "idx_reserva_status_entrada"]
+    Then existem os 6 índices de 04_indices.sql (e nenhum a mais)"""
+    assert sorted(_indices(conn)) == ["idx_consumo_reserva", "idx_consumo_servico", "idx_quarto_categoria",
+                                      "idx_reserva_hospede", "idx_reserva_quarto", "idx_reserva_status_entrada"]
 
 
 def test_ct_u190_indices_de_fk_cobrem_a_coluna_certa(conn):
@@ -31,10 +31,11 @@ def test_ct_u192_indice_composto_respeita_igualdade_e_depois_faixa(conn):
 
 
 def test_ct_u193_toda_fk_usada_em_join_de_reserva_tem_indice(conn):
-    """Given as FKs de reserva usadas em JOIN (id_hospede e id_quarto) e a de consumo_servico (id_reserva)
+    """Given as FKs de reserva usadas em JOIN de reserva, quarto e consumo_servico usadas em JOIN
     When leio os índices
     Then cada uma é a primeira coluna de algum índice (a rubrica pede índice nas FKs usadas em JOIN)"""
     idx = _indices(conn)
     assert "ON public.reserva USING btree (id_quarto)" in idx["idx_reserva_quarto"]
-    for tabela, coluna in (("reserva", "id_hospede"), ("reserva", "id_quarto"), ("consumo_servico", "id_reserva")):
+    for tabela, coluna in (("reserva", "id_hospede"), ("reserva", "id_quarto"), ("quarto", "id_categoria"),
+                           ("consumo_servico", "id_reserva"), ("consumo_servico", "id_servico")):
         assert any(f"ON public.{tabela} USING btree ({coluna}" in d for d in idx.values()), (tabela, coluna)

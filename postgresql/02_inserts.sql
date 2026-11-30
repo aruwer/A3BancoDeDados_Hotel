@@ -62,15 +62,15 @@ INSERT INTO quarto (id_quarto, id_categoria, numero_quarto, andar, status_quarto
 
 -- 3) Hóspedes (todos fictícios)
 INSERT INTO hospede (id_hospede, cpf, nome_completo, email, telefone, data_cadastro) VALUES
-    (1, '12345678909', 'Ana Beatriz Souza Lima', 'ana.lima@gmail.com', '(51) 99123-4567', CURRENT_DATE - 90),
-    (2, '11144477735', 'Carlos Eduardo Menezes', 'carlos.menezes@hotmail.com','(11) 98765-4321', CURRENT_DATE - 85),
-    (3, '52998224725', 'Fernanda Rocha Almeida', 'fernanda.almeida@gmail.com','(21) 97654-3210', CURRENT_DATE - 80),
-    (4, '98765432100', 'João Pedro Vasconcelos', 'joao.vasconcelos@hotmail.com','(31) 99876-5432', CURRENT_DATE - 75),
-    (5, '24681357928', 'Mariana Costa Ferreira', 'mariana.ferreira@gmail.com','(41) 98234-5678', CURRENT_DATE - 70),
-    (6, '13579246828', 'Ricardo Alves Teixeira', 'ricardo.teixeira@hotmail.com','(51) 99345-6789', CURRENT_DATE - 65),
-    (7, '11223344517', 'Luciana Prado Nogueira', 'luciana.nogueira@gmail.com','(85) 98456-7890', CURRENT_DATE - 60),
-    (8, '31415926590', 'Gabriel Santos Oliveira', 'gabriel.oliveira@hotmail.com','(62) 99567-8901', CURRENT_DATE - 55),
-    (9, '11122233396', 'Larissa Mendes Carvalho', 'larissa.carvalho@gmail.com', '(54) 99890-1234', CURRENT_DATE - 140);
+    (1, '12345678909', 'Ana Beatriz Souza Lima', 'ana.lima@example.com', '(51) 99123-4567', CURRENT_DATE - 90),
+    (2, '11144477735', 'Carlos Eduardo Menezes', 'carlos.menezes@example.com','(11) 98765-4321', CURRENT_DATE - 85),
+    (3, '52998224725', 'Fernanda Rocha Almeida', 'fernanda.almeida@example.com','(21) 97654-3210', CURRENT_DATE - 80),
+    (4, '98765432100', 'João Pedro Vasconcelos', 'joao.vasconcelos@example.com','(31) 99876-5432', CURRENT_DATE - 75),
+    (5, '24681357928', 'Mariana Costa Ferreira', 'mariana.ferreira@example.com','(41) 98234-5678', CURRENT_DATE - 70),
+    (6, '13579246828', 'Ricardo Alves Teixeira', 'ricardo.teixeira@example.com','(51) 99345-6789', CURRENT_DATE - 65),
+    (7, '11223344517', 'Luciana Prado Nogueira', 'luciana.nogueira@example.com','(85) 98456-7890', CURRENT_DATE - 60),
+    (8, '31415926590', 'Gabriel Santos Oliveira', 'gabriel.oliveira@example.com','(62) 99567-8901', CURRENT_DATE - 55),
+    (9, '11122233396', 'Larissa Mendes Carvalho', 'larissa.carvalho@example.com', '(54) 99890-1234', CURRENT_DATE - 140);
 
 -- 4) Serviços
 INSERT INTO servico (id_servico, nome_servico, valor_unitario) VALUES

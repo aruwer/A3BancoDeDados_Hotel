@@ -2,7 +2,7 @@
 -- SQL puro (sem comandos do psql): copie TUDO, cole no Query Tool do pgAdmin e execute uma vez (F5).
 -- Tambem roda no psql (-f) e pode ser lido por uma aplicacao. So ASCII de proposito.
 --
--- O que faz, na ordem: mede 4 consultas ANTES dos indices (5 execucoes cada), cria os 4 indices de
+-- O que faz, na ordem: mede 6 consultas ANTES dos indices (5 execucoes cada), cria os 6 indices de
 -- postgresql/04_indices.sql no schema perf_test, atualiza as estatisticas e mede DEPOIS (5 execucoes cada).
 -- O resultado e UMA grade (coluna "texto"): resumo com a mediana do Execution Time, e logo abaixo o texto REAL de cada plano.
 -- Para o performance/explain_antes_depois.txt: clique na coluna, Ctrl+A, Ctrl+C e cole no arquivo.
@@ -83,14 +83,34 @@ SELECT r.id_reserva, r.data_entrada_prevista, r.data_saida_prevista
    AND r.data_saida_prevista   > CURRENT_DATE + 8
 $q$);
 
--- 3) Os 4 indices do projeto (mesmos de postgresql/04_indices.sql), aplicados ao schema perf_test.
+-- E: FK quarto.id_categoria (JOIN). Tabela pequena (200 quartos).
+SELECT perf_test.medir_plano('ANTES', 'E', $q$
+SELECT q.numero_quarto, c.nome_categoria
+  FROM perf_test.quarto q
+  JOIN perf_test.categoria_quarto c ON c.id_categoria = q.id_categoria
+ WHERE q.id_categoria = 3
+$q$);
+
+-- F: FK consumo_servico.id_servico (JOIN): consumos de um servico.
+SELECT perf_test.medir_plano('ANTES', 'F', $q$
+SELECT s.nome_servico, count(*), sum(c.valor_total_item)
+  FROM perf_test.consumo_servico c
+  JOIN perf_test.servico s ON s.id_servico = c.id_servico
+ WHERE c.id_servico = 7
+ GROUP BY s.nome_servico
+$q$);
+
+-- 3) Os 6 indices do projeto (mesmos de postgresql/04_indices.sql), aplicados ao schema perf_test.
 CREATE INDEX idx_reserva_hospede        ON perf_test.reserva (id_hospede);
 CREATE INDEX idx_consumo_reserva        ON perf_test.consumo_servico (id_reserva);
 CREATE INDEX idx_reserva_status_entrada ON perf_test.reserva (status_reserva, data_entrada_prevista);
 CREATE INDEX idx_reserva_quarto         ON perf_test.reserva (id_quarto);
+CREATE INDEX idx_quarto_categoria       ON perf_test.quarto (id_categoria);
+CREATE INDEX idx_consumo_servico        ON perf_test.consumo_servico (id_servico);
 
 ANALYZE perf_test.reserva;
 ANALYZE perf_test.consumo_servico;
+ANALYZE perf_test.quarto;
 
 -- 4) DEPOIS dos indices (mesmas consultas).
 SELECT perf_test.medir_plano('DEPOIS', 'A', $q$
@@ -123,6 +143,23 @@ SELECT r.id_reserva, r.data_entrada_prevista, r.data_saida_prevista
    AND r.status_reserva IN ('PENDENTE', 'CONFIRMADA', 'CHECK-IN')
    AND r.data_entrada_prevista < CURRENT_DATE + 10
    AND r.data_saida_prevista   > CURRENT_DATE + 8
+$q$);
+
+-- E: FK quarto.id_categoria (JOIN). Tabela pequena (200 quartos).
+SELECT perf_test.medir_plano('DEPOIS', 'E', $q$
+SELECT q.numero_quarto, c.nome_categoria
+  FROM perf_test.quarto q
+  JOIN perf_test.categoria_quarto c ON c.id_categoria = q.id_categoria
+ WHERE q.id_categoria = 3
+$q$);
+
+-- F: FK consumo_servico.id_servico (JOIN): consumos de um servico.
+SELECT perf_test.medir_plano('DEPOIS', 'F', $q$
+SELECT s.nome_servico, count(*), sum(c.valor_total_item)
+  FROM perf_test.consumo_servico c
+  JOIN perf_test.servico s ON s.id_servico = c.id_servico
+ WHERE c.id_servico = 7
+ GROUP BY s.nome_servico
 $q$);
 
 -- 5) RESULTADO (esta e a unica grade que o pgAdmin mostra): ambiente, resumo com medianas e o texto dos planos.

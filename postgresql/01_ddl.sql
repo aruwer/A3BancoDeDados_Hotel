@@ -1,6 +1,6 @@
 -- 01_ddl.sql
 -- Banco de Dados: PostgreSQL 17
--- Atende aos Critérios: 7 Entidades, Estados Claros na Reserva e Tabela Associativa N:M.
+-- Atende aos Critérios: 8 Entidades, Estados Claros na Reserva e Tabela Associativa N:M.
 -- Convenção de constraints: pk_ (chave primária), fk_ (chave estrangeira),
 -- uk_ (única), ck_ (check). Toda FK declara ON DELETE explicitamente e todas bloqueiam a
 -- exclusão (ON DELETE RESTRICT), como pede o regras.md seção 5.3.
@@ -47,14 +47,14 @@ CREATE TABLE reserva (
     id_hospede             INT           NOT NULL,
     id_quarto              INT           NOT NULL,
     numero_hospedes        INT           NOT NULL DEFAULT 1,   -- RN-03: de 1 até a capacidade da categoria (trigger trg_reserva_validacao)
-    data_reserva           TIMESTAMP     DEFAULT CURRENT_TIMESTAMP,
+    data_reserva           TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     data_entrada_prevista  DATE          NOT NULL,
     data_saida_prevista    DATE          NOT NULL,
     data_checkin_real      TIMESTAMP,
     data_checkout_real     TIMESTAMP,
     status_reserva         VARCHAR(20)   NOT NULL DEFAULT 'PENDENTE',
     valor_total_bruto      DECIMAL(10,2) NOT NULL,
-    percentual_desconto    DECIMAL(5,2)  DEFAULT 0,
+    percentual_desconto    DECIMAL(5,2)  NOT NULL DEFAULT 0,
     valor_final_pago       DECIMAL(10,2),   -- gravado por fazer_checkout: diárias com desconto + consumos + taxa_checkout
     taxa_checkout          DECIMAL(10,2) NOT NULL DEFAULT 0,   -- late check-out (RN-08); 0 até o check-out acontecer
     CONSTRAINT pk_reserva PRIMARY KEY (id_reserva),
@@ -77,7 +77,7 @@ CREATE TABLE reserva (
 CREATE TABLE cancelamento (
     id_cancelamento      SERIAL,
     id_reserva           INT           NOT NULL,
-    data_cancelamento    TIMESTAMP     DEFAULT CURRENT_TIMESTAMP,
+    data_cancelamento    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     taxa_multa_aplicada  DECIMAL(10,2) NOT NULL,
     valor_devido         DECIMAL(10,2) NOT NULL DEFAULT 0,   -- parte da multa que o sinal não cobriu (regras.md 4.1)
     motivo_cancelamento  VARCHAR(255),
@@ -103,7 +103,7 @@ CREATE TABLE consumo_servico (
     id_reserva        INT           NOT NULL,
     id_servico        INT           NOT NULL,
     quantidade        INT           NOT NULL,
-    data_consumo      TIMESTAMP     DEFAULT CURRENT_TIMESTAMP,
+    data_consumo      TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     valor_total_item  DECIMAL(10,2) NOT NULL,
     CONSTRAINT pk_consumo_servico PRIMARY KEY (id_consumo),
     CONSTRAINT fk_consumo_reserva FOREIGN KEY (id_reserva)
