@@ -48,6 +48,7 @@
         .tabular-nums {
             font-variant-numeric: tabular-nums;
         }
+        /* Scrollbar discreta */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -140,14 +141,14 @@
         <div class="p-3 border-t border-slate-200 space-y-2">
             <div class="px-3 py-2.5 rounded-md bg-slate-50 border border-slate-200/80">
                 <div class="flex items-center gap-2">
-                    <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
-                    <span id="db-status-text" class="text-xs font-semibold text-slate-800">Conectando ao Banco...</span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
+                    <span class="text-xs font-semibold text-slate-800">Recepção • Turno Ativo</span>
                 </div>
-                <p class="font-mono text-[11px] text-slate-500 mt-1 pl-4">PostgreSQL 17 • API</p>
+                <p class="font-mono text-[11px] text-slate-500 mt-1 pl-4">29/11/2026</p>
             </div>
-            <button onclick="syncFromBackend(true)" class="w-full px-3 py-1.5 rounded-md text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition flex items-center justify-center gap-1.5">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                <span>Sincronizar Banco</span>
+            <button onclick="resetDemoData()" class="w-full px-3 py-1.5 rounded-md text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition flex items-center justify-center gap-1.5">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>Restaurar Dados Iniciais</span>
             </button>
         </div>
     </aside>
@@ -234,7 +235,7 @@
                             <span id="kpi-checkouts-hoje" class="font-mono text-2xl font-bold text-slate-900 tabular-nums">0</span>
                             <span id="kpi-consumos-badge" class="font-mono text-xs text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">Extras: R$ 0,00</span>
                         </div>
-                        <p class="mt-2 text-xs text-slate-500">Encerramentos agendados para hoje</p>
+                        <p class="mt-2 text-xs text-slate-500">Encerramentos agendados para 29/11/2026</p>
                     </div>
                 </div>
 
@@ -469,7 +470,7 @@
             <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
                 <div>
                     <h3 class="font-bold text-slate-900 text-base">Nova Reserva</h3>
-                    <p class="text-xs text-slate-500">Verificação automática de disponibilidade no PostgreSQL</p>
+                    <p class="text-xs text-slate-500">Verificação automática de disponibilidade da unidade no período</p>
                 </div>
                 <button onclick="closeModal('modal-reserva')" class="text-slate-400 hover:text-slate-700 p-1">
                     <i data-lucide="x" class="w-4 h-4"></i>
@@ -536,7 +537,7 @@
             <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
                 <div>
                     <h3 class="font-bold text-slate-900 text-base">Fechamento de Conta (Check-out)</h3>
-                    <p class="text-xs text-slate-500">Executa procedure fazer_checkout no PostgreSQL</p>
+                    <p class="text-xs text-slate-500">Conferência de diárias, consumos extras e liberação do quarto</p>
                 </div>
                 <button onclick="closeModal('modal-checkout')" class="text-slate-400 hover:text-slate-700 p-1">
                     <i data-lucide="x" class="w-4 h-4"></i>
@@ -594,7 +595,7 @@
             <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
                 <div>
                     <h3 class="font-bold text-slate-900 text-base">Cancelar Reserva</h3>
-                    <p class="text-xs text-slate-500">Executa procedure cancelar_reserva no PostgreSQL</p>
+                    <p class="text-xs text-slate-500">Política de cancelamento e liberação da acomodação</p>
                 </div>
                 <button onclick="closeModal('modal-cancelar')" class="text-slate-400 hover:text-slate-700 p-1">
                     <i data-lucide="x" class="w-4 h-4"></i>
@@ -608,7 +609,7 @@
                 <div class="p-3.5 rounded-md bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
                     <p class="font-semibold">Política de Antecedência (48 horas)</p>
                     <p id="cancel-policy-text" class="text-amber-800"></p>
-                    <p class="font-mono font-bold text-sm pt-1 text-amber-950">Multa Estimada: <span id="cancel-multa-val">R$ 0,00</span></p>
+                    <p class="font-mono font-bold text-sm pt-1 text-amber-950">Multa Aplicada: <span id="cancel-multa-val">R$ 0,00</span></p>
                 </div>
 
                 <div>
@@ -698,17 +699,68 @@
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
-    <!-- ==================== LÓGICA DO SISTEMA INTEGRADA AO POSTGRESQL ==================== -->
+    <!-- ==================== LÓGICA DO SISTEMA ==================== -->
     <script>
-        const TODAY_ISO = new Date().toISOString().split('T')[0];
+        const TODAY_ISO = '2026-11-29';
 
-        let db = {
-            quartos: [],
-            hospedes: [],
-            servicos: [],
-            reservas: [],
-            consumos: [],
-            auditLog: []
+        const INITIAL_DB = {
+            quartos: [
+                { id_quarto: 1, numero: '101', andar: 1, categoria: 'Standard', capacidade: 2, valor_diaria: 260.00, status: 'Ocupado' },
+                { id_quarto: 2, numero: '102', andar: 1, categoria: 'Standard', capacidade: 2, valor_diaria: 260.00, status: 'Disponível' },
+                { id_quarto: 3, numero: '103', andar: 1, categoria: 'Standard', capacidade: 3, valor_diaria: 295.00, status: 'Reservado' },
+                { id_quarto: 4, numero: '104', andar: 1, categoria: 'Standard', capacidade: 2, valor_diaria: 260.00, status: 'Manutenção' },
+                { id_quarto: 5, numero: '201', andar: 2, categoria: 'Luxo', capacidade: 2, valor_diaria: 420.00, status: 'Ocupado' },
+                { id_quarto: 6, numero: '202', andar: 2, categoria: 'Luxo', capacidade: 3, valor_diaria: 460.00, status: 'Disponível' },
+                { id_quarto: 7, numero: '203', andar: 2, categoria: 'Luxo', capacidade: 2, valor_diaria: 420.00, status: 'Reservado' },
+                { id_quarto: 8, numero: '204', andar: 2, categoria: 'Luxo', capacidade: 2, valor_diaria: 420.00, status: 'Disponível' },
+                { id_quarto: 9, numero: '301', andar: 3, categoria: 'Suíte Master', capacidade: 2, valor_diaria: 740.00, status: 'Ocupado' },
+                { id_quarto: 10, numero: '302', andar: 3, categoria: 'Suíte Master', capacidade: 3, valor_diaria: 790.00, status: 'Disponível' },
+                { id_quarto: 11, numero: '303', andar: 3, categoria: 'Suíte Master', capacidade: 2, valor_diaria: 740.00, status: 'Disponível' },
+                { id_quarto: 12, numero: '304', andar: 3, categoria: 'Presidencial', capacidade: 4, valor_diaria: 1380.00, status: 'Ocupado' }
+            ],
+            hospedes: [
+                { id_hospede: 1, nome: 'Mariana Souza', cpf: '148.920.310-44', email: 'mariana.souza@gmail.com', telefone: '(51) 99814-2201' },
+                { id_hospede: 2, nome: 'Carlos Eduardo Mendes', cpf: '392.810.450-19', email: 'carlos.mendes@uol.com.br', telefone: '(51) 99102-8843' },
+                { id_hospede: 3, nome: 'Fernanda Lima', cpf: '029.441.880-72', email: 'fernanda.lima@outlook.com', telefone: '(11) 98431-9012' },
+                { id_hospede: 4, nome: 'Lucas Almeida', cpf: '812.309.110-05', email: 'lucas.almeida@empresa.com.br', telefone: '(21) 99645-3310' },
+                { id_hospede: 5, nome: 'Beatriz Rocha', cpf: '540.119.670-88', email: 'beatriz.rocha@gmail.com', telefone: '(48) 99923-7741' }
+            ],
+            servicos: [
+                { id_servico: 1, nome: 'Frigobar (Água, Suco e Snacks)', preco: 42.00 },
+                { id_servico: 2, nome: 'Restaurante • Jantar Executivo', preco: 98.00 },
+                { id_servico: 3, nome: 'Café da Manhã Extra', preco: 58.00 },
+                { id_servico: 4, nome: 'Estacionamento Coberto (Diária)', preco: 35.00 },
+                { id_servico: 5, nome: 'Lavanderia Expressa', preco: 45.00 },
+                { id_servico: 6, nome: 'Spa & Massagem Relaxante', preco: 160.00 }
+            ],
+            reservas: [
+                { id_reserva: 101, id_hospede: 1, id_quarto: 1, data_checkin: '2026-11-27', data_checkout: '2026-11-30', status: 'Check-in Realizado', valor_diarias: 780.00, valor_total: 857.00, desconto: 0, multa_cancelamento: 0 },
+                { id_reserva: 102, id_hospede: 2, id_quarto: 5, data_checkin: '2026-11-28', data_checkout: '2026-12-01', status: 'Check-in Realizado', valor_diarias: 1260.00, valor_total: 1456.00, desconto: 0, multa_cancelamento: 0 },
+                { id_reserva: 103, id_hospede: 3, id_quarto: 9, data_checkin: '2026-11-26', data_checkout: '2026-11-29', status: 'Check-in Realizado', valor_diarias: 2220.00, valor_total: 2381.00, desconto: 0, multa_cancelamento: 0 },
+                { id_reserva: 104, id_hospede: 4, id_quarto: 12, data_checkin: '2026-11-28', data_checkout: '2026-12-02', status: 'Check-in Realizado', valor_diarias: 5520.00, valor_total: 5876.00, desconto: 0, multa_cancelamento: 0 },
+                { id_reserva: 105, id_hospede: 5, id_quarto: 3, data_checkin: '2026-11-29', data_checkout: '2026-12-02', status: 'Confirmada', valor_diarias: 885.00, valor_total: 885.00, desconto: 0, multa_cancelamento: 0 },
+                { id_reserva: 106, id_hospede: 1, id_quarto: 7, data_checkin: '2026-12-02', data_checkout: '2026-12-05', status: 'Confirmada', valor_diarias: 1260.00, valor_total: 1260.00, desconto: 0, multa_cancelamento: 0 },
+                { id_reserva: 107, id_hospede: 3, id_quarto: 10, data_checkin: '2026-11-12', data_checkout: '2026-11-15', status: 'Finalizada', valor_diarias: 2370.00, valor_total: 2566.00, desconto: 0, multa_cancelamento: 0 },
+                { id_reserva: 108, id_hospede: 2, id_quarto: 6, data_checkin: '2026-10-18', data_checkout: '2026-10-20', status: 'Finalizada', valor_diarias: 920.00, valor_total: 1004.00, desconto: 0, multa_cancelamento: 0 },
+                { id_reserva: 109, id_hospede: 4, id_quarto: 2, data_checkin: '2026-11-05', data_checkout: '2026-11-07', status: 'Cancelada', valor_diarias: 520.00, valor_total: 104.00, desconto: 0, multa_cancelamento: 104.00 }
+            ],
+            consumos: [
+                { id_consumo: 1, id_reserva: 101, id_servico: 1, quantidade: 1, valor_unitario: 42.00, data_hora: '28/11 19:15' },
+                { id_consumo: 2, id_reserva: 101, id_servico: 4, quantidade: 1, valor_unitario: 35.00, data_hora: '28/11 20:00' },
+                { id_consumo: 3, id_reserva: 102, id_servico: 2, quantidade: 2, valor_unitario: 98.00, data_hora: '28/11 21:30' },
+                { id_consumo: 4, id_reserva: 103, id_servico: 3, quantidade: 2, valor_unitario: 58.00, data_hora: '28/11 08:40' },
+                { id_consumo: 5, id_reserva: 103, id_servico: 5, quantidade: 1, valor_unitario: 45.00, data_hora: '28/11 14:10' },
+                { id_consumo: 6, id_reserva: 104, id_servico: 2, quantidade: 2, valor_unitario: 98.00, data_hora: '29/11 12:50' },
+                { id_consumo: 7, id_reserva: 104, id_servico: 6, quantidade: 1, valor_unitario: 160.00, data_hora: '29/11 15:10' },
+                { id_consumo: 8, id_reserva: 107, id_servico: 2, quantidade: 2, valor_unitario: 98.00, data_hora: '14/11 20:10' },
+                { id_consumo: 9, id_reserva: 108, id_servico: 1, quantidade: 2, valor_unitario: 42.00, data_hora: '19/10 18:20' }
+            ],
+            auditLog: [
+                { time: '15:10', tag: 'CONSUMO', text: 'Spa & Massagem lançado no Quarto 304 (Lucas Almeida)' },
+                { time: '14:18', tag: 'CHECK-OUT', text: 'Conta #107 encerrada • Total faturado R$ 2.566,00' },
+                { time: '11:42', tag: 'CHECK-IN', text: 'Mariana Souza acomodada no Quarto 101' },
+                { time: '09:15', tag: 'RESERVA', text: 'Reserva #105 confirmada para Beatriz Rocha (Quarto 103)' }
+            ]
         };
 
         const TAB_META = {
@@ -734,61 +786,22 @@
             }
         };
 
+        let db = JSON.parse(JSON.stringify(INITIAL_DB));
         let filterQuartoStatus = 'TODOS';
         let filterReservaStatus = 'TODAS';
 
         const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         const fmtDate = (iso) => {
             if (!iso) return '-';
-            const [y, m, d] = iso.split('T')[0].split('-');
+            const [y, m, d] = iso.split('-');
             return `${d}/${m}/${y}`;
         };
         const diffDays = (d1, d2) => {
-            const a = new Date(d1.split('T')[0] + 'T00:00:00');
-            const b = new Date(d2.split('T')[0] + 'T00:00:00');
+            const a = new Date(d1 + 'T00:00:00');
+            const b = new Date(d2 + 'T00:00:00');
             const days = Math.round((b - a) / 86400000);
             return days > 0 ? days : 0;
         };
-
-        // Helper centralizado para chamadas HTTP na API FastAPI
-        async function apiRequest(url, options = {}) {
-            const response = await fetch(url, {
-                headers: { 'Content-Type': 'application/json' },
-                ...options
-            });
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                throw new Error(data.detail || `Erro HTTP ${response.status}`);
-            }
-            return data;
-        }
-
-        // Sincroniza todas as tabelas reais do PostgreSQL
-        async function syncFromBackend(notify = false) {
-            const dot = document.getElementById('db-status-dot');
-            const statusText = document.getElementById('db-status-text');
-
-            try {
-                const state = await apiRequest('/api/estado');
-                db.quartos = state.quartos || [];
-                db.hospedes = state.hospedes || [];
-                db.servicos = state.servicos || [];
-                db.reservas = state.reservas || [];
-                db.consumos = state.consumos || [];
-
-                dot.className = 'w-2 h-2 rounded-full bg-emerald-600 shrink-0';
-                statusText.textContent = 'PostgreSQL Conectado';
-
-                if (notify) {
-                    showToast('Banco Sincronizado', 'Dados atualizados diretamente do PostgreSQL.', 'info');
-                }
-                refreshAll();
-            } catch (err) {
-                dot.className = 'w-2 h-2 rounded-full bg-red-600 shrink-0';
-                statusText.textContent = 'API / Banco Offline';
-                showToast('Erro de Conexão', err.message, 'error');
-            }
-        }
 
         function showToast(title, detail, variant = 'success') {
             const container = document.getElementById('toast-container');
@@ -811,7 +824,7 @@
             setTimeout(() => {
                 toast.classList.add('opacity-0', 'translate-y-2');
                 setTimeout(() => toast.remove(), 220);
-            }, 4500);
+            }, 4200);
         }
 
         function pushAudit(tag, text) {
@@ -821,6 +834,7 @@
             if (db.auditLog.length > 20) db.auditLog.pop();
         }
 
+        // Controle da Sidebar Mobile
         function toggleSidebar(open) {
             const sidebar = document.getElementById('app-sidebar');
             const backdrop = document.getElementById('sidebar-backdrop');
@@ -833,6 +847,7 @@
             }
         }
 
+        // Navegação entre Telas pela Sidebar
         function switchTab(tab) {
             document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
             const activeView = document.getElementById(`view-${tab}`);
@@ -877,12 +892,16 @@
             return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${map[status] || 'bg-slate-100 text-slate-700'}">${status}</span>`;
         }
 
-        /* ==================== 1. PAINEL GERAL ==================== */
+        /**
+         * ============================================================================
+         * 1. PAINEL GERAL
+         * ============================================================================
+         */
         function renderPainel() {
             const totalQuartos = db.quartos.length;
             const ocupados = db.quartos.filter(q => q.status === 'Ocupado').length;
             const disponiveis = db.quartos.filter(q => q.status === 'Disponível').length;
-            const pctOcup = totalQuartos ? Math.round((ocupados / totalQuartos) * 100) : 0;
+            const pctOcup = Math.round((ocupados / totalQuartos) * 100);
 
             document.getElementById('nav-badge-quartos').textContent = `${disponiveis}/${totalQuartos}`;
             document.getElementById('kpi-ocupacao').textContent = `${pctOcup}%`;
@@ -910,9 +929,9 @@
             document.getElementById('kpi-checkouts-hoje').textContent = checkoutsHoje;
             document.getElementById('kpi-consumos-badge').textContent = `Extras: ${fmtBRL(totalConsumos)}`;
 
-            // Categorias dinâmicas a partir dos quartos cadastrados no banco
-            const categorias = [...new Set(db.quartos.map(q => q.categoria))];
-            document.getElementById('painel-categorias-list').innerHTML = categorias.length ? categorias.map(cat => {
+            // Categorias
+            const categorias = ['Standard', 'Luxo', 'Suíte Master', 'Presidencial'];
+            document.getElementById('painel-categorias-list').innerHTML = categorias.map(cat => {
                 const listQ = db.quartos.filter(q => q.categoria === cat);
                 const listOcup = listQ.filter(q => q.status === 'Ocupado').length;
                 const pct = listQ.length ? Math.round((listOcup / listQ.length) * 100) : 0;
@@ -934,7 +953,7 @@
                         </div>
                     </div>
                 `;
-            }).join('') : `<p class="text-xs text-slate-400">Nenhuma categoria encontrada.</p>`;
+            }).join('');
 
             // Top Serviços
             const srvAgg = {};
@@ -946,7 +965,7 @@
                 srvAgg[s.nome].total += c.quantidade * c.valor_unitario;
             });
             const top3 = Object.values(srvAgg).sort((a, b) => b.total - a.total).slice(0, 3);
-            document.getElementById('painel-top-servicos').innerHTML = top3.length ? top3.map(item => `
+            document.getElementById('painel-top-servicos').innerHTML = top3.map(item => `
                 <div class="p-3 rounded-md bg-slate-50 border border-slate-200/80">
                     <p class="text-xs font-semibold text-slate-800 truncate">${item.nome}</p>
                     <div class="mt-1.5 flex items-baseline justify-between">
@@ -954,10 +973,10 @@
                         <span class="font-mono text-xs font-bold text-slate-900 tabular-nums">${fmtBRL(item.total)}</span>
                     </div>
                 </div>
-            `).join('') : `<p class="text-xs text-slate-400 col-span-3">Nenhum consumo extra registrado ainda.</p>`;
+            `).join('');
 
             // Movimentações Recentes
-            document.getElementById('painel-audit-list').innerHTML = db.auditLog.length ? db.auditLog.map(log => `
+            document.getElementById('painel-audit-list').innerHTML = db.auditLog.map(log => `
                 <div class="p-2.5 rounded-md bg-slate-50 border border-slate-200/80 text-xs">
                     <div class="flex items-center justify-between mb-1">
                         <span class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700">${log.tag}</span>
@@ -965,13 +984,13 @@
                     </div>
                     <p class="text-slate-700 leading-snug">${log.text}</p>
                 </div>
-            `).join('') : `<p class="text-xs text-slate-400">Nenhuma ação executada nesta sessão.</p>`;
+            `).join('');
 
             // Tabela de Recepção Ativa
             const ativas = db.reservas.filter(r => r.status === 'Confirmada' || r.status === 'Check-in Realizado');
             document.getElementById('painel-recepcao-tbody').innerHTML = ativas.length ? ativas.map(r => {
-                const h = db.hospedes.find(item => item.id_hospede === r.id_hospede) || { nome: 'Hóspede', cpf: '-' };
-                const q = db.quartos.find(item => item.id_quarto === r.id_quarto) || { numero: '-', categoria: '-' };
+                const h = db.hospedes.find(item => item.id_hospede === r.id_hospede);
+                const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
                 const extras = getTotalConsumosReserva(r.id_reserva);
                 const parcial = r.valor_diarias + extras;
 
@@ -1010,7 +1029,11 @@
             }).join('') : `<tr><td colspan="7" class="py-8 text-center text-sm text-slate-400">Nenhuma movimentação ativa na recepção.</td></tr>`;
         }
 
-        /* ==================== 2. MAPA DE QUARTOS ==================== */
+        /**
+         * ============================================================================
+         * 2. MAPA DE QUARTOS
+         * ============================================================================
+         */
         function filterQuartos(status) {
             filterQuartoStatus = status;
             document.querySelectorAll('.qfilter-btn').forEach(btn => {
@@ -1100,25 +1123,26 @@
             lucide.createIcons();
         }
 
-        async function toggleManutencao(idQuarto) {
+        function toggleManutencao(idQuarto) {
             const q = db.quartos.find(item => item.id_quarto === idQuarto);
             if (!q) return;
-            const novoStatus = q.status === 'Disponível' ? 'Manutenção' : 'Disponível';
-
-            try {
-                await apiRequest(`/api/quartos/${idQuarto}/status`, {
-                    method: 'PATCH',
-                    body: JSON.stringify({ status: novoStatus })
-                });
-                pushAudit('MANUTENÇÃO', `Quarto ${q.numero} alterado para ${novoStatus}`);
-                showToast('Status Atualizado', `Quarto ${q.numero} marcado como ${novoStatus}.`, novoStatus === 'Manutenção' ? 'warning' : 'success');
-                await syncFromBackend();
-            } catch (err) {
-                showToast('Erro no Banco', err.message, 'error');
+            if (q.status === 'Disponível') {
+                q.status = 'Manutenção';
+                pushAudit('MANUTENÇÃO', `Quarto ${q.numero} bloqueado para manutenção`);
+                showToast('Status Atualizado', `Quarto ${q.numero} colocado em manutenção.`, 'warning');
+            } else if (q.status === 'Manutenção') {
+                q.status = 'Disponível';
+                pushAudit('MANUTENÇÃO', `Quarto ${q.numero} liberado e disponível`);
+                showToast('Unidade Liberada', `Quarto ${q.numero} disponível para novas reservas.`, 'success');
             }
+            refreshAll();
         }
 
-        /* ==================== 3. RESERVAS & ESTADIAS ==================== */
+        /**
+         * ============================================================================
+         * 3. RESERVAS & ESTADIAS
+         * ============================================================================
+         */
         function filterReservas(status) {
             filterReservaStatus = status;
             document.querySelectorAll('.rfilter-btn').forEach(btn => {
@@ -1143,8 +1167,8 @@
                 .sort((a, b) => b.id_reserva - a.id_reserva);
 
             document.getElementById('reservas-tbody').innerHTML = list.length ? list.map(r => {
-                const h = db.hospedes.find(item => item.id_hospede === r.id_hospede) || { nome: 'Hóspede', cpf: '-' };
-                const q = db.quartos.find(item => item.id_quarto === r.id_quarto) || { numero: '-', categoria: '-' };
+                const h = db.hospedes.find(item => item.id_hospede === r.id_hospede);
+                const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
                 const extras = getTotalConsumosReserva(r.id_reserva);
                 const total = (r.status === 'Finalizada' || r.status === 'Cancelada') ? r.valor_total : r.valor_diarias + extras;
 
@@ -1202,10 +1226,8 @@
                 .filter(q => q.status !== 'Manutenção')
                 .map(q => `<option value="${q.id_quarto}" ${preQuartoId === q.id_quarto ? 'selected' : ''}>Quarto ${q.numero} • ${q.categoria} (${fmtBRL(q.valor_diaria)}/dia)</option>`).join('');
 
-            const amanha = new Date(Date.now() + 86400000).toISOString().split('T')[0];
-            const depois = new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0];
-            document.getElementById('res-checkin').value = amanha;
-            document.getElementById('res-checkout').value = depois;
+            document.getElementById('res-checkin').value = '2026-12-01';
+            document.getElementById('res-checkout').value = '2026-12-03';
             updateReservaSummary();
             openModal('modal-reserva');
         }
@@ -1220,7 +1242,7 @@
             document.getElementById('res-summary-total').textContent = fmtBRL(q ? dias * q.valor_diaria : 0);
         }
 
-        async function handleCreateReserva(e) {
+        function handleCreateReserva(e) {
             e.preventDefault();
             const errBox = document.getElementById('reserva-error-box');
             const errMsg = document.getElementById('reserva-error-msg');
@@ -1231,47 +1253,71 @@
             const checkin = document.getElementById('res-checkin').value;
             const checkout = document.getElementById('res-checkout').value;
 
-            try {
-                // O Trigger de sobreposição do PostgreSQL valida o conflito de datas no INSERT
-                const res = await apiRequest('/api/reservas', {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        id_hospede: idHospede,
-                        id_quarto: idQuarto,
-                        data_checkin: checkin,
-                        data_checkout: checkout
-                    })
-                });
-
-                const q = db.quartos.find(item => item.id_quarto === idQuarto);
-                const h = db.hospedes.find(item => item.id_hospede === idHospede);
-                pushAudit('RESERVA', `Reserva #${res.id_reserva} confirmada para ${h?.nome} (Quarto ${q?.numero})`);
-                showToast('Reserva Registrada', `Reserva #${res.id_reserva} salva no PostgreSQL.`, 'success');
-                closeModal('modal-reserva');
-                await syncFromBackend();
-            } catch (err) {
-                errMsg.textContent = err.message;
+            if (checkout <= checkin) {
+                errMsg.textContent = 'A data de check-out deve ser posterior à data de check-in.';
                 errBox.classList.remove('hidden');
-                showToast('Regra do Banco Violada', err.message, 'error');
+                return;
             }
+
+            const conflito = db.reservas.find(r => {
+                if (r.id_quarto !== idQuarto) return false;
+                if (r.status === 'Cancelada' || r.status === 'Finalizada') return false;
+                return (checkin < r.data_checkout) && (checkout > r.data_checkin);
+            });
+
+            if (conflito) {
+                const q = db.quartos.find(item => item.id_quarto === idQuarto);
+                errMsg.textContent = `O Quarto ${q.numero} já possui uma reserva ativa (#${conflito.id_reserva}) entre ${fmtDate(conflito.data_checkin)} e ${fmtDate(conflito.data_checkout)}. Escolha outra data ou acomodação.`;
+                errBox.classList.remove('hidden');
+                showToast('Conflito de Datas', `O Quarto ${q.numero} já está ocupado ou reservado neste período.`, 'error');
+                return;
+            }
+
+            const q = db.quartos.find(item => item.id_quarto === idQuarto);
+            const h = db.hospedes.find(item => item.id_hospede === idHospede);
+            const dias = diffDays(checkin, checkout);
+            const valorDiarias = dias * q.valor_diaria;
+            const newId = Math.max(...db.reservas.map(r => r.id_reserva), 100) + 1;
+
+            db.reservas.push({
+                id_reserva: newId,
+                id_hospede: idHospede,
+                id_quarto: idQuarto,
+                data_checkin: checkin,
+                data_checkout: checkout,
+                status: 'Confirmada',
+                valor_diarias: valorDiarias,
+                valor_total: valorDiarias,
+                desconto: 0,
+                multa_cancelamento: 0
+            });
+
+            if (q.status === 'Disponível') q.status = 'Reservado';
+
+            pushAudit('RESERVA', `Reserva #${newId} confirmada para ${h.nome} (Quarto ${q.numero})`);
+            showToast('Reserva Registrada', `Reserva #${newId} criada para o Quarto ${q.numero}.`, 'success');
+            closeModal('modal-reserva');
+            refreshAll();
         }
 
-        async function realizarCheckin(idReserva) {
-            try {
-                await apiRequest(`/api/reservas/${idReserva}/checkin`, { method: 'POST' });
-                pushAudit('CHECK-IN', `Check-in realizado na reserva #${idReserva}`);
-                showToast('Check-in Concluído', `Reserva #${idReserva} ativada no banco.`, 'success');
-                await syncFromBackend();
-            } catch (err) {
-                showToast('Erro no Check-in', err.message, 'error');
-            }
+        function realizarCheckin(idReserva) {
+            const r = db.reservas.find(item => item.id_reserva === idReserva);
+            if (!r || r.status !== 'Confirmada') return;
+            const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
+            const h = db.hospedes.find(item => item.id_hospede === r.id_hospede);
+            r.status = 'Check-in Realizado';
+            if (q) q.status = 'Ocupado';
+
+            pushAudit('CHECK-IN', `${h.nome} acomodado no Quarto ${q.numero}`);
+            showToast('Check-in Concluído', `Hóspede acomodado no Quarto ${q.numero}.`, 'success');
+            refreshAll();
         }
 
         function openCheckoutModal(idReserva) {
             const r = db.reservas.find(item => item.id_reserva === idReserva);
             if (!r) return;
-            const h = db.hospedes.find(item => item.id_hospede === r.id_hospede) || { nome: 'Hóspede' };
-            const q = db.quartos.find(item => item.id_quarto === r.id_quarto) || { numero: '-', categoria: '-', valor_diaria: 0 };
+            const h = db.hospedes.find(item => item.id_hospede === r.id_hospede);
+            const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
             const consumos = getConsumosReserva(idReserva);
             const dias = diffDays(r.data_checkin, r.data_checkout);
 
@@ -1314,34 +1360,35 @@
             document.getElementById('co-total').textContent = fmtBRL(total);
         }
 
-        async function confirmCheckout() {
+        function confirmCheckout() {
             const idReserva = Number(document.getElementById('co-reserva-id').value);
+            const r = db.reservas.find(item => item.id_reserva === idReserva);
+            if (!r) return;
+
+            const extras = getTotalConsumosReserva(idReserva);
             const desc = Math.max(0, Number(document.getElementById('co-desconto').value) || 0);
             const multa = Math.max(0, Number(document.getElementById('co-multa').value) || 0);
+            const total = Math.max(0, r.valor_diarias + extras - desc + multa);
 
-            try {
-                await apiRequest('/api/reservas/checkout', {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        id_reserva: idReserva,
-                        desconto: desc,
-                        multa: multa
-                    })
-                });
-                pushAudit('CHECK-OUT', `Procedure fazer_checkout executada na reserva #${idReserva}`);
-                showToast('Check-out Finalizado', `Reserva #${idReserva} encerrada no PostgreSQL.`, 'success');
-                closeModal('modal-checkout');
-                await syncFromBackend();
-            } catch (err) {
-                showToast('Erro na Procedure Checkout', err.message, 'error');
-            }
+            r.status = 'Finalizada';
+            r.desconto = desc;
+            r.valor_total = total;
+
+            const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
+            const outraConfirmada = db.reservas.find(item => item.id_quarto === r.id_quarto && item.status === 'Confirmada');
+            if (q) q.status = outraConfirmada ? 'Reservado' : 'Disponível';
+
+            pushAudit('CHECK-OUT', `Conta #${idReserva} fechada em ${fmtBRL(total)} • Quarto ${q.numero} liberado`);
+            showToast('Check-out Finalizado', `Reserva #${idReserva} encerrada no valor de ${fmtBRL(total)}.`, 'success');
+            closeModal('modal-checkout');
+            refreshAll();
         }
 
         function openCancelarModal(idReserva) {
             const r = db.reservas.find(item => item.id_reserva === idReserva);
             if (!r) return;
-            const h = db.hospedes.find(item => item.id_hospede === r.id_hospede) || { nome: 'Hóspede' };
-            const q = db.quartos.find(item => item.id_quarto === r.id_quarto) || { numero: '-' };
+            const h = db.hospedes.find(item => item.id_hospede === r.id_hospede);
+            const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
 
             const diasAntecedencia = diffDays(TODAY_ISO, r.data_checkin);
             const cobraMulta = diasAntecedencia <= 2;
@@ -1357,35 +1404,40 @@
             openModal('modal-cancelar');
         }
 
-        async function confirmCancelamento() {
+        function confirmCancelamento() {
             const idReserva = Number(document.getElementById('cancel-reserva-id').value);
-            const motivo = document.getElementById('cancel-motivo').value;
+            const r = db.reservas.find(item => item.id_reserva === idReserva);
+            if (!r) return;
 
-            try {
-                await apiRequest('/api/reservas/cancelar', {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        id_reserva: idReserva,
-                        motivo: motivo
-                    })
-                });
-                pushAudit('CANCELAMENTO', `Procedure cancelar_reserva executada na reserva #${idReserva}`);
-                showToast('Reserva Cancelada', `Reserva #${idReserva} cancelada no PostgreSQL.`, 'warning');
-                closeModal('modal-cancelar');
-                await syncFromBackend();
-            } catch (err) {
-                showToast('Erro no Cancelamento', err.message, 'error');
-            }
+            const diasAntecedencia = diffDays(TODAY_ISO, r.data_checkin);
+            const multa = diasAntecedencia <= 2 ? r.valor_diarias * 0.20 : 0;
+
+            r.status = 'Cancelada';
+            r.multa_cancelamento = multa;
+            r.valor_total = multa;
+
+            const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
+            const outraAtiva = db.reservas.find(item => item.id_quarto === r.id_quarto && (item.status === 'Confirmada' || item.status === 'Check-in Realizado'));
+            if (q && !outraAtiva) q.status = 'Disponível';
+
+            pushAudit('CANCELAMENTO', `Reserva #${idReserva} cancelada • Multa retida: ${fmtBRL(multa)}`);
+            showToast('Reserva Cancelada', `Reserva #${idReserva} cancelada. Multa retida: ${fmtBRL(multa)}.`, 'warning');
+            closeModal('modal-cancelar');
+            refreshAll();
         }
 
-        /* ==================== 4. CONSUMOS & SERVIÇOS ==================== */
+        /**
+         * ============================================================================
+         * 4. CONSUMOS & SERVIÇOS
+         * ============================================================================
+         */
         function populateConsumoSelects() {
             const ativas = db.reservas.filter(r => r.status === 'Check-in Realizado');
             const resOpts = ativas.length
                 ? ativas.map(r => {
                     const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
                     const h = db.hospedes.find(item => item.id_hospede === r.id_hospede);
-                    return `<option value="${r.id_reserva}">Quarto ${q?.numero} — ${h?.nome} (#${r.id_reserva})</option>`;
+                    return `<option value="${r.id_reserva}">Quarto ${q.numero} — ${h.nome} (#${r.id_reserva})</option>`;
                 }).join('')
                 : '<option value="">Nenhuma estadia ativa no momento</option>';
 
@@ -1404,7 +1456,7 @@
             openModal('modal-consumo');
         }
 
-        async function handleAddConsumo(e, source) {
+        function handleAddConsumo(e, source) {
             e.preventDefault();
             const idReserva = Number(document.getElementById(`consumo-reserva-${source}`).value);
             const idServico = Number(document.getElementById(`consumo-servico-${source}`).value);
@@ -1415,23 +1467,26 @@
                 return;
             }
 
-            try {
-                await apiRequest('/api/consumos', {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        id_reserva: idReserva,
-                        id_servico: idServico,
-                        quantidade: qtd
-                    })
-                });
-                const srv = db.servicos.find(s => s.id_servico === idServico);
-                pushAudit('CONSUMO', `${qtd}x ${srv?.nome || 'Serviço'} lançado na reserva #${idReserva}`);
-                showToast('Consumo Registrado', 'Item gravado no banco de dados.', 'success');
-                if (source === 'modal') closeModal('modal-consumo');
-                await syncFromBackend();
-            } catch (err) {
-                showToast('Erro ao Lançar Consumo', err.message, 'error');
-            }
+            const srv = db.servicos.find(s => s.id_servico === idServico);
+            const res = db.reservas.find(r => r.id_reserva === idReserva);
+            const q = db.quartos.find(item => item.id_quarto === res.id_quarto);
+
+            const now = new Date();
+            const dh = `29/11 ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            db.consumos.unshift({
+                id_consumo: db.consumos.length + 1,
+                id_reserva: idReserva,
+                id_servico: idServico,
+                quantidade: qtd,
+                valor_unitario: srv.preco,
+                data_hora: dh
+            });
+
+            pushAudit('CONSUMO', `${qtd}x ${srv.nome} lançado no Quarto ${q.numero}`);
+            showToast('Consumo Registrado', `${qtd}x ${srv.nome} adicionado à conta do Quarto ${q.numero}.`, 'success');
+            if (source === 'modal') closeModal('modal-consumo');
+            refreshAll();
         }
 
         function renderServicos() {
@@ -1469,7 +1524,7 @@
                         <td class="py-3 px-4 text-xs text-slate-700">${h ? h.nome : '-'}</td>
                         <td class="py-3 px-4">
                             <span class="text-xs font-semibold text-slate-800">${srv ? srv.nome : '-'}</span>
-                            <span class="font-mono text-[11px] text-slate-400 block">${c.data_hora || ''}</span>
+                            <span class="font-mono text-[11px] text-slate-400 block">${c.data_hora}</span>
                         </td>
                         <td class="py-3 px-4 text-center font-mono text-xs">${c.quantidade}</td>
                         <td class="py-3 px-4 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">${fmtBRL(c.quantidade * c.valor_unitario)}</td>
@@ -1483,7 +1538,11 @@
             }).join('') : `<tr><td colspan="6" class="py-8 text-center text-sm text-slate-400">Nenhum lançamento encontrado para este filtro.</td></tr>`;
         }
 
-        /* ==================== 5. HÓSPEDES ==================== */
+        /**
+         * ============================================================================
+         * 5. HÓSPEDES
+         * ============================================================================
+         */
         function maskCPF(input) {
             let v = input.value.replace(/\D/g, '');
             v = v.replace(/(\d{3})(\d)/, '$1.$2');
@@ -1501,30 +1560,29 @@
             openModal('modal-hospede');
         }
 
-        async function handleCreateHospede(e) {
+        function handleCreateHospede(e) {
             e.preventDefault();
             const nome = document.getElementById('hosp-nome').value.trim();
             const cpf = document.getElementById('hosp-cpf').value.trim();
             const email = document.getElementById('hosp-email').value.trim();
             const telefone = document.getElementById('hosp-telefone').value.trim();
 
-            try {
-                const res = await apiRequest('/api/hospedes', {
-                    method: 'POST',
-                    body: JSON.stringify({ nome, cpf, email, telefone })
-                });
+            if (db.hospedes.some(h => h.cpf === cpf)) {
+                showToast('CPF Já Cadastrado', `O documento ${cpf} já pertence a outro hóspede.`, 'error');
+                return;
+            }
 
-                pushAudit('CADASTRO', `Novo hóspede registrado: ${nome}`);
-                showToast('Hóspede Cadastrado', `${nome} salvo no PostgreSQL.`, 'success');
-                closeModal('modal-hospede');
-                await syncFromBackend();
+            const newId = Math.max(...db.hospedes.map(h => h.id_hospede), 0) + 1;
+            db.hospedes.push({ id_hospede: newId, nome, cpf, email, telefone });
 
-                if (document.getElementById('hosp-return-reserva').value === 'true') {
-                    openReservaModal();
-                    document.getElementById('res-hospede').value = res.id_hospede;
-                }
-            } catch (err) {
-                showToast('Erro ao Cadastrar Hóspede', err.message, 'error');
+            pushAudit('CADASTRO', `Novo hóspede registrado: ${nome}`);
+            showToast('Hóspede Cadastrado', `${nome} salvo com sucesso.`, 'success');
+            closeModal('modal-hospede');
+            refreshAll();
+
+            if (document.getElementById('hosp-return-reserva').value === 'true') {
+                openReservaModal();
+                document.getElementById('res-hospede').value = newId;
             }
         }
 
@@ -1559,7 +1617,7 @@
             }).join('');
         }
 
-        // Modais
+        // Modais & Reset
         function openModal(id) {
             const el = document.getElementById(id);
             el.classList.remove('hidden');
@@ -1573,6 +1631,13 @@
             el.classList.remove('flex');
         }
 
+        function resetDemoData() {
+            db = JSON.parse(JSON.stringify(INITIAL_DB));
+            pushAudit('SISTEMA', 'Dados iniciais da recepção restaurados');
+            showToast('Dados Restaurados', 'Os registros iniciais foram recarregados.', 'info');
+            refreshAll();
+        }
+
         function refreshAll() {
             renderPainel();
             renderQuartos();
@@ -1584,7 +1649,6 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             refreshAll();
-            syncFromBackend();
         });
     </script>
 </body>
