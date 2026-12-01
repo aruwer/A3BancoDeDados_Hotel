@@ -1,1655 +1,1241 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hotel Host • Sistema de Gestão Hoteleira</title>
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-                        mono: ['"JetBrains Mono"', 'monospace'],
-                    },
-                    colors: {
-                        alabaster: '#F8F9FA',
-                        forest: {
-                            50: '#F0FDF4',
-                            100: '#DCFCE7',
-                            600: '#1B4332',
-                            700: '#2D6A4F',
-                            800: '#0D241B',
-                        }
-                    }
-                }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hotel Host — Gestão Hoteleira</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@0.460.0"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#f2f7f4',
+              100: '#e0ede5',
+              600: '#2d6a4f',
+              700: '#1b4332',
+              800: '#143326',
+              900: '#0d2219',
             }
+          }
         }
-    </script>
-
-    <style>
-        body {
-            background-color: #F8F9FA;
-            color: #0F172A;
-            font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-        }
-        .tabular-nums {
-            font-variant-numeric: tabular-nums;
-        }
-        /* Scrollbar discreta */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #CBD5E1;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94A3B8;
-        }
-        .view-enter {
-            animation: viewFade 0.16s ease-out;
-        }
-        @keyframes viewFade {
-            from { opacity: 0; transform: translateY(3px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-    </style>
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .view-panel { display: none; animation: fadeIn 0.2s ease-out; }
+    .view-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    dialog::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+    dialog[open] { animation: modalIn 0.18s ease-out; }
+    @keyframes modalIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+  </style>
 </head>
-<body class="min-h-screen flex bg-[#F8F9FA] text-[#0F172A] antialiased selection:bg-forest-600 selection:text-white">
+<body class="h-screen flex overflow-hidden antialiased selection:bg-brand-100 selection:text-brand-800">
 
-    <!-- ==================== OVERLAY MOBILE SIDEBAR ==================== -->
-    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/40 z-40 hidden lg:hidden"></div>
-
-    <!-- ==================== BARRA LATERAL FIXA (SIDEBAR) ==================== -->
-    <aside id="app-sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-white border-r border-slate-200 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+  <!-- Sidebar Lateral -->
+  <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between shrink-0 z-20">
+    <div>
+      <div class="h-16 px-6 flex items-center gap-3 border-b border-slate-100">
+        <div class="w-9 h-9 rounded-lg bg-brand-700 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="building-2" class="w-5 h-5"></i>
+        </div>
         <div>
-            <!-- Topo da Sidebar: Marca -->
-            <div class="h-16 px-5 border-b border-slate-200 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-md bg-forest-600 text-white flex items-center justify-center font-bold text-sm tracking-tight">
-                        HH
-                    </div>
-                    <div>
-                        <span class="font-bold text-slate-900 text-sm tracking-tight block leading-none">Hotel Host</span>
-                        <span class="text-[11px] text-slate-500 block mt-1">Gestão Hoteleira</span>
-                    </div>
-                </div>
-                <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-
-            <!-- Navegação Principal (5 Itens) -->
-            <nav class="p-3 space-y-1" aria-label="Menu Principal">
-                <button onclick="switchTab('painel')" data-tab="painel" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-md text-sm font-semibold bg-forest-50 text-forest-600 transition">
-                    <span class="flex items-center gap-2.5">
-                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-                        <span>Painel Geral</span>
-                    </span>
-                </button>
-
-                <button onclick="switchTab('quartos')" data-tab="quartos" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-md text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition">
-                    <span class="flex items-center gap-2.5">
-                        <i data-lucide="bed-double" class="w-4 h-4"></i>
-                        <span>Mapa de Quartos</span>
-                    </span>
-                    <span id="nav-badge-quartos" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">0/0</span>
-                </button>
-
-                <button onclick="switchTab('reservas')" data-tab="reservas" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-md text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition">
-                    <span class="flex items-center gap-2.5">
-                        <i data-lucide="calendar-check" class="w-4 h-4"></i>
-                        <span>Reservas & Estadias</span>
-                    </span>
-                    <span id="nav-badge-reservas" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">0</span>
-                </button>
-
-                <button onclick="switchTab('servicos')" data-tab="servicos" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-md text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition">
-                    <span class="flex items-center gap-2.5">
-                        <i data-lucide="coffee" class="w-4 h-4"></i>
-                        <span>Consumos & Serviços</span>
-                    </span>
-                </button>
-
-                <button onclick="switchTab('hospedes')" data-tab="hospedes" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-md text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition">
-                    <span class="flex items-center gap-2.5">
-                        <i data-lucide="users" class="w-4 h-4"></i>
-                        <span>Hóspedes</span>
-                    </span>
-                </button>
-            </nav>
+          <span class="font-bold text-slate-900 tracking-tight block leading-none">Hotel Host</span>
+          <span class="text-[11px] text-slate-400 font-medium mt-1 block">Recepção & Operações</span>
         </div>
+      </div>
 
-        <!-- Rodapé Discreto da Sidebar -->
-        <div class="p-3 border-t border-slate-200 space-y-2">
-            <div class="px-3 py-2.5 rounded-md bg-slate-50 border border-slate-200/80">
-                <div class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
-                    <span class="text-xs font-semibold text-slate-800">Recepção • Turno Ativo</span>
-                </div>
-                <p class="font-mono text-[11px] text-slate-500 mt-1 pl-4">29/11/2026</p>
-            </div>
-            <button onclick="resetDemoData()" class="w-full px-3 py-1.5 rounded-md text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition flex items-center justify-center gap-1.5">
-                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                <span>Restaurar Dados Iniciais</span>
-            </button>
-        </div>
-    </aside>
-
-    <!-- ==================== COLUNA PRINCIPAL ==================== -->
-    <div class="flex-1 flex flex-col min-w-0">
-
-        <!-- Barra Superior Compacta -->
-        <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
-            <div class="flex items-center gap-3">
-                <button onclick="toggleSidebar(true)" class="lg:hidden p-2 -ml-2 rounded-md text-slate-600 hover:bg-slate-100" aria-label="Abrir menu">
-                    <i data-lucide="menu" class="w-5 h-5"></i>
-                </button>
-                <div>
-                    <h1 id="topbar-title" class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Painel Geral</h1>
-                    <p id="topbar-subtitle" class="hidden sm:block text-xs text-slate-500">Visão consolidada da ocupação, chegadas e faturamento do hotel</p>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2.5">
-                <button onclick="openConsumoModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs sm:text-sm font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition">
-                    <i data-lucide="plus" class="w-4 h-4 text-slate-500"></i>
-                    <span class="hidden sm:inline">Lançar Consumo</span>
-                </button>
-
-                <button onclick="openReservaModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold bg-forest-600 hover:bg-forest-700 text-white transition">
-                    <i data-lucide="calendar-plus" class="w-4 h-4"></i>
-                    <span>Nova Reserva</span>
-                </button>
-            </div>
-        </header>
-
-        <!-- Conteúdo das Telas -->
-        <main class="flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-8 py-6 sm:py-8">
-
-            <!-- ==================== 1. PAINEL GERAL ==================== -->
-            <section id="view-painel" class="view-section view-enter space-y-6">
-
-                <!-- 4 KPIs Operacionais -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                    <div class="bg-white border border-slate-200 rounded-lg p-5">
-                        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
-                            <span>Taxa de Ocupação</span>
-                            <i data-lucide="percent" class="w-4 h-4 text-slate-400"></i>
-                        </div>
-                        <div class="mt-2.5 flex items-baseline justify-between">
-                            <span id="kpi-ocupacao" class="font-mono text-2xl font-bold text-slate-900 tabular-nums">0%</span>
-                            <span id="kpi-ocupacao-sub" class="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">0/0 quartos</span>
-                        </div>
-                        <div class="mt-3 w-full bg-slate-100 h-1.5 rounded-sm overflow-hidden">
-                            <div id="kpi-ocupacao-bar" class="bg-forest-600 h-full transition-all duration-300" style="width: 0%"></div>
-                        </div>
-                    </div>
-
-                    <div class="bg-white border border-slate-200 rounded-lg p-5">
-                        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
-                            <span>Receita do Período</span>
-                            <i data-lucide="wallet" class="w-4 h-4 text-slate-400"></i>
-                        </div>
-                        <div class="mt-2.5">
-                            <span id="kpi-receita" class="font-mono text-2xl font-bold text-slate-900 tabular-nums">R$ 0,00</span>
-                        </div>
-                        <p id="kpi-receita-sub" class="mt-2 text-xs text-slate-500 tabular-nums">R$ 0,00 faturados • R$ 0,00 em aberto</p>
-                    </div>
-
-                    <div class="bg-white border border-slate-200 rounded-lg p-5">
-                        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
-                            <span>Estadias Ativas</span>
-                            <i data-lucide="key-round" class="w-4 h-4 text-slate-400"></i>
-                        </div>
-                        <div class="mt-2.5 flex items-baseline justify-between">
-                            <span id="kpi-inhouse" class="font-mono text-2xl font-bold text-slate-900 tabular-nums">0</span>
-                            <span id="kpi-confirmadas" class="text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">0 chegadas</span>
-                        </div>
-                        <p class="mt-2 text-xs text-slate-500">Hóspedes com check-in ativo no hotel</p>
-                    </div>
-
-                    <div class="bg-white border border-slate-200 rounded-lg p-5">
-                        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
-                            <span>Check-outs Previstos Hoje</span>
-                            <i data-lucide="log-out" class="w-4 h-4 text-slate-400"></i>
-                        </div>
-                        <div class="mt-2.5 flex items-baseline justify-between">
-                            <span id="kpi-checkouts-hoje" class="font-mono text-2xl font-bold text-slate-900 tabular-nums">0</span>
-                            <span id="kpi-consumos-badge" class="font-mono text-xs text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">Extras: R$ 0,00</span>
-                        </div>
-                        <p class="mt-2 text-xs text-slate-500">Encerramentos agendados para 29/11/2026</p>
-                    </div>
-                </div>
-
-                <!-- Ocupação por Categoria + Atividade Recente -->
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="bg-white border border-slate-200 rounded-lg p-5 lg:col-span-2 flex flex-col justify-between">
-                        <div>
-                            <div class="pb-4 border-b border-slate-100">
-                                <h2 class="text-sm font-bold text-slate-900">Ocupação e Receita por Categoria</h2>
-                                <p class="text-xs text-slate-500 mt-0.5">Desempenho atual dividido por tipologia de acomodação</p>
-                            </div>
-                            <div id="painel-categorias-list" class="mt-4 space-y-4"></div>
-                        </div>
-
-                        <div class="mt-6 pt-4 border-t border-slate-100">
-                            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Serviços Extras Mais Consumidos</h3>
-                            <div id="painel-top-servicos" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
-                        </div>
-                    </div>
-
-                    <div class="bg-white border border-slate-200 rounded-lg p-5 flex flex-col">
-                        <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
-                            <div>
-                                <h2 class="text-sm font-bold text-slate-900">Movimentações Recentes</h2>
-                                <p class="text-xs text-slate-500 mt-0.5">Últimos registros da recepção</p>
-                            </div>
-                            <i data-lucide="clock" class="w-4 h-4 text-slate-400"></i>
-                        </div>
-                        <div id="painel-audit-list" class="mt-3.5 space-y-2.5 flex-1 overflow-y-auto max-h-[340px] pr-1"></div>
-                    </div>
-                </div>
-
-                <!-- Tabela de Recepção Ativa -->
-                <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
-                    <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
-                            <h2 class="text-sm font-bold text-slate-900">Recepção • Chegadas e Hóspedes na Casa</h2>
-                            <p class="text-xs text-slate-500">Reservas confirmadas aguardando entrada e estadias em andamento</p>
-                        </div>
-                        <button onclick="switchTab('reservas')" class="text-xs font-semibold text-forest-600 hover:text-forest-700 inline-flex items-center gap-1">
-                            Ver todas as reservas <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-                        </button>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                                    <th class="py-3 px-5">Reserva</th>
-                                    <th class="py-3 px-4">Hóspede</th>
-                                    <th class="py-3 px-4">Quarto</th>
-                                    <th class="py-3 px-4">Período</th>
-                                    <th class="py-3 px-4">Conta Parcial</th>
-                                    <th class="py-3 px-4">Situação</th>
-                                    <th class="py-3 px-5 text-right">Ação</th>
-                                </tr>
-                            </thead>
-                            <tbody id="painel-recepcao-tbody" class="divide-y divide-slate-200/70 text-sm"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ==================== 2. MAPA DE QUARTOS ==================== -->
-            <section id="view-quartos" class="view-section hidden view-enter space-y-6">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white border border-slate-200 rounded-lg p-4">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <button onclick="filterQuartos('TODOS')" data-qfilter="TODOS" class="qfilter-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-forest-600 text-white transition">Todos</button>
-                        <button onclick="filterQuartos('Disponível')" data-qfilter="Disponível" class="qfilter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Disponível</button>
-                        <button onclick="filterQuartos('Ocupado')" data-qfilter="Ocupado" class="qfilter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Ocupado</button>
-                        <button onclick="filterQuartos('Reservado')" data-qfilter="Reservado" class="qfilter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Reservado</button>
-                        <button onclick="filterQuartos('Manutenção')" data-qfilter="Manutenção" class="qfilter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Manutenção</button>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-3">
-                        <select id="filter-quarto-cat" onchange="renderQuartos()" class="px-3 py-1.5 rounded-md text-xs font-medium bg-white border border-slate-300 text-slate-700 focus:outline-none focus:border-forest-600">
-                            <option value="TODAS">Todas as categorias</option>
-                            <option value="Standard">Standard</option>
-                            <option value="Luxo">Luxo</option>
-                            <option value="Suíte Master">Suíte Master</option>
-                            <option value="Presidencial">Presidencial</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div id="quartos-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
-            </section>
-
-            <!-- ==================== 3. RESERVAS & ESTADIAS ==================== -->
-            <section id="view-reservas" class="view-section hidden view-enter space-y-6">
-                <div class="bg-white border border-slate-200 rounded-lg p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div class="relative flex-1 max-w-md">
-                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" id="search-reserva" oninput="renderReservas()" placeholder="Buscar por hóspede, CPF ou quarto..." class="w-full pl-9 pr-3 py-1.5 rounded-md text-sm bg-white border border-slate-300 focus:outline-none focus:border-forest-600 transition">
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <button onclick="filterReservas('TODAS')" data-rfilter="TODAS" class="rfilter-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-forest-600 text-white transition">Todas</button>
-                        <button onclick="filterReservas('Confirmada')" data-rfilter="Confirmada" class="rfilter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Confirmadas</button>
-                        <button onclick="filterReservas('Check-in Realizado')" data-rfilter="Check-in Realizado" class="rfilter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Em Estadia</button>
-                        <button onclick="filterReservas('Finalizada')" data-rfilter="Finalizada" class="rfilter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Finalizadas</button>
-                        <button onclick="filterReservas('Cancelada')" data-rfilter="Cancelada" class="rfilter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Canceladas</button>
-                    </div>
-                </div>
-
-                <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                                    <th class="py-3 px-5">Cód.</th>
-                                    <th class="py-3 px-4">Hóspede Titular</th>
-                                    <th class="py-3 px-4">Acomodação</th>
-                                    <th class="py-3 px-4">Check-in / Check-out</th>
-                                    <th class="py-3 px-4">Valor Consolidado</th>
-                                    <th class="py-3 px-4">Status</th>
-                                    <th class="py-3 px-5 text-right">Ações</th>
-                                </tr>
-                            </thead>
-                            <tbody id="reservas-tbody" class="divide-y divide-slate-200/70 text-sm"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ==================== 4. CONSUMOS & SERVIÇOS ==================== -->
-            <section id="view-servicos" class="view-section hidden view-enter space-y-6">
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <!-- Formulário de Lançamento -->
-                    <div class="bg-white border border-slate-200 rounded-lg p-5 h-fit">
-                        <h2 class="text-sm font-bold text-slate-900">Lançar Item na Conta</h2>
-                        <p class="text-xs text-slate-500 mt-0.5 mb-4">Adicione consumos de frigobar, restaurante, lavanderia, estacionamento ou spa.</p>
-
-                        <form onsubmit="handleAddConsumo(event, 'inline')" class="space-y-4">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Quarto / Estadia Ativa</label>
-                                <select id="consumo-reserva-inline" required class="w-full px-3 py-2 rounded-md text-sm bg-white border border-slate-300 focus:outline-none focus:border-forest-600"></select>
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Serviço / Item</label>
-                                <select id="consumo-servico-inline" required class="w-full px-3 py-2 rounded-md text-sm bg-white border border-slate-300 focus:outline-none focus:border-forest-600"></select>
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Quantidade</label>
-                                <input type="number" id="consumo-qtd-inline" min="1" max="50" value="1" required class="w-full px-3 py-2 rounded-md text-sm font-mono bg-white border border-slate-300 focus:outline-none focus:border-forest-600">
-                            </div>
-
-                            <button type="submit" class="w-full py-2 px-4 rounded-md bg-forest-600 hover:bg-forest-700 text-white font-semibold text-sm transition flex items-center justify-center gap-2">
-                                <i data-lucide="plus" class="w-4 h-4"></i> Registrar Consumo
-                            </button>
-                        </form>
-
-                        <div class="mt-6 pt-4 border-t border-slate-100">
-                            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Tabela de Preços</h3>
-                            <div id="catalogo-servicos-list" class="divide-y divide-slate-100 text-xs"></div>
-                        </div>
-                    </div>
-
-                    <!-- Histórico de Consumos com Filtro -->
-                    <div class="bg-white border border-slate-200 rounded-lg lg:col-span-2 overflow-hidden flex flex-col">
-                        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div>
-                                <h2 class="text-sm font-bold text-slate-900">Histórico de Consumos Lançados</h2>
-                                <p class="text-xs text-slate-500">Acompanhe os itens lançados nas estadias ativas e encerradas</p>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <select id="filter-consumo-status" onchange="renderServicos()" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-white border border-slate-300 text-slate-700 focus:outline-none focus:border-forest-600">
-                                    <option value="TODOS">Todos os lançamentos</option>
-                                    <option value="ABERTO">Em aberto (Estadias ativas)</option>
-                                    <option value="FATURADO">Já faturados</option>
-                                </select>
-                                <span id="servicos-total-badge" class="font-mono text-xs font-semibold bg-slate-100 text-slate-800 px-2.5 py-1.5 rounded border border-slate-200 whitespace-nowrap">Total: R$ 0,00</span>
-                            </div>
-                        </div>
-                        <div class="overflow-x-auto flex-1">
-                            <table class="w-full text-left border-collapse">
-                                <thead>
-                                    <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                                        <th class="py-3 px-5">Quarto</th>
-                                        <th class="py-3 px-4">Hóspede</th>
-                                        <th class="py-3 px-4">Serviço</th>
-                                        <th class="py-3 px-4 text-center">Qtd</th>
-                                        <th class="py-3 px-4 text-right">Subtotal</th>
-                                        <th class="py-3 px-5 text-center">Fatura</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="consumos-tbody" class="divide-y divide-slate-200/70 text-sm"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ==================== 5. HÓSPEDES ==================== -->
-            <section id="view-hospedes" class="view-section hidden view-enter space-y-6">
-                <div class="bg-white border border-slate-200 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div class="relative flex-1 max-w-md">
-                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" id="search-hospede" oninput="renderHospedes()" placeholder="Buscar hóspede por nome, CPF ou e-mail..." class="w-full pl-9 pr-3 py-1.5 rounded-md text-sm bg-white border border-slate-300 focus:outline-none focus:border-forest-600 transition">
-                    </div>
-                    <button onclick="openHospedeModal(false)" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md text-sm font-semibold bg-forest-600 hover:bg-forest-700 text-white transition">
-                        <i data-lucide="user-plus" class="w-4 h-4"></i> Cadastrar Hóspede
-                    </button>
-                </div>
-
-                <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                                    <th class="py-3 px-5">Nome Completo</th>
-                                    <th class="py-3 px-4">CPF</th>
-                                    <th class="py-3 px-4">Contato</th>
-                                    <th class="py-3 px-4 text-center">Estadias</th>
-                                    <th class="py-3 px-4 text-right">Total Gasto</th>
-                                    <th class="py-3 px-5 text-right">Ação</th>
-                                </tr>
-                            </thead>
-                            <tbody id="hospedes-tbody" class="divide-y divide-slate-200/70 text-sm"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-        </main>
+      <nav class="p-3 space-y-1">
+        <button onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors bg-brand-50 text-brand-700">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          Painel Geral
+        </button>
+        <button onclick="switchTab('quartos')" data-nav="quartos" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+          <i data-lucide="bed-double" class="w-4 h-4"></i>
+          Mapa de Quartos
+        </button>
+        <button onclick="switchTab('reservas')" data-nav="reservas" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+          <i data-lucide="calendar-check" class="w-4 h-4"></i>
+          Reservas & Estadias
+        </button>
+        <button onclick="switchTab('consumos')" data-nav="consumos" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+          <i data-lucide="utensils" class="w-4 h-4"></i>
+          Consumos & Serviços
+        </button>
+        <button onclick="switchTab('hospedes')" data-nav="hospedes" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          Hóspedes
+        </button>
+      </nav>
     </div>
 
-    <!-- ==================== MODAL: NOVA RESERVA ==================== -->
-    <div id="modal-reserva" class="fixed inset-0 bg-slate-900/40 z-50 hidden items-center justify-center p-4">
-        <div class="bg-white border border-slate-200 rounded-lg max-w-lg w-full shadow-lg overflow-hidden view-enter">
-            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-                <div>
-                    <h3 class="font-bold text-slate-900 text-base">Nova Reserva</h3>
-                    <p class="text-xs text-slate-500">Verificação automática de disponibilidade da unidade no período</p>
-                </div>
-                <button onclick="closeModal('modal-reserva')" class="text-slate-400 hover:text-slate-700 p-1">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-
-            <form onsubmit="handleCreateReserva(event)" class="p-5 space-y-4">
-                <div id="reserva-error-box" class="hidden p-3.5 rounded-md bg-red-50 border border-red-200 text-red-900 text-xs space-y-1">
-                    <div class="font-semibold text-red-700 flex items-center gap-1.5">
-                        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
-                        <span>Não foi possível concluir a reserva</span>
-                    </div>
-                    <p id="reserva-error-msg" class="leading-relaxed text-red-800"></p>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Hóspede Titular</label>
-                    <div class="flex gap-2">
-                        <select id="res-hospede" required class="flex-1 px-3 py-2 rounded-md text-sm bg-white border border-slate-300 focus:outline-none focus:border-forest-600"></select>
-                        <button type="button" onclick="closeModal('modal-reserva'); openHospedeModal(true);" class="px-3 py-2 rounded-md text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition">
-                            + Novo
-                        </button>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Unidade / Quarto</label>
-                    <select id="res-quarto" onchange="updateReservaSummary()" required class="w-full px-3 py-2 rounded-md text-sm bg-white border border-slate-300 focus:outline-none focus:border-forest-600"></select>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Data de Check-in</label>
-                        <input type="date" id="res-checkin" onchange="updateReservaSummary()" required class="w-full px-3 py-2 rounded-md text-sm font-mono bg-white border border-slate-300 focus:outline-none focus:border-forest-600">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Data de Check-out</label>
-                        <input type="date" id="res-checkout" onchange="updateReservaSummary()" required class="w-full px-3 py-2 rounded-md text-sm font-mono bg-white border border-slate-300 focus:outline-none focus:border-forest-600">
-                    </div>
-                </div>
-
-                <div class="p-3.5 rounded-md bg-slate-50 border border-slate-200 flex items-center justify-between">
-                    <div>
-                        <span class="text-xs text-slate-500 block">Duração da Estadia</span>
-                        <span id="res-summary-dias" class="text-sm font-semibold text-slate-900">0 diárias</span>
-                    </div>
-                    <div class="text-right">
-                        <span class="text-xs text-slate-500 block">Valor das Diárias</span>
-                        <span id="res-summary-total" class="font-mono text-base font-bold text-forest-600 tabular-nums">R$ 0,00</span>
-                    </div>
-                </div>
-
-                <div class="pt-2 flex items-center justify-end gap-2">
-                    <button type="button" onclick="closeModal('modal-reserva')" class="px-4 py-2 rounded-md text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
-                    <button type="submit" class="px-4 py-2 rounded-md text-sm font-semibold bg-forest-600 hover:bg-forest-700 text-white transition">Confirmar Reserva</button>
-                </div>
-            </form>
+    <div class="p-4 border-t border-slate-100">
+      <div class="bg-slate-50 rounded-lg p-3 border border-slate-200/70">
+        <div class="flex items-center justify-between text-xs mb-1">
+          <span class="text-slate-500 font-medium">Data Operacional</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
         </div>
+        <p id="current-date-display" class="text-xs font-semibold text-slate-800"></p>
+      </div>
     </div>
+  </aside>
 
-    <!-- ==================== MODAL: CHECK-OUT ==================== -->
-    <div id="modal-checkout" class="fixed inset-0 bg-slate-900/40 z-50 hidden items-center justify-center p-4">
-        <div class="bg-white border border-slate-200 rounded-lg max-w-lg w-full shadow-lg overflow-hidden view-enter">
-            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-                <div>
-                    <h3 class="font-bold text-slate-900 text-base">Fechamento de Conta (Check-out)</h3>
-                    <p class="text-xs text-slate-500">Conferência de diárias, consumos extras e liberação do quarto</p>
+  <!-- Área Principal -->
+  <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+    <header class="h-16 bg-white border-b border-slate-200 px-8 flex items-center justify-between shrink-0">
+      <div>
+        <h1 id="page-title" class="text-lg font-semibold text-slate-900">Painel Geral</h1>
+      </div>
+      <div class="flex items-center gap-3">
+        <button onclick="openModal('modal-hospede')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition-colors">
+          <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+          Novo Hóspede
+        </button>
+        <button onclick="openModal('modal-reserva')" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium text-white bg-brand-700 hover:bg-brand-800 shadow-sm transition-colors">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          Nova Reserva
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto custom-scroll p-8">
+      <div class="max-w-7xl mx-auto">
+
+        <!-- 1. DASHBOARD -->
+        <section id="view-dashboard" class="view-panel active space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">Taxa de Ocupação</span>
+                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                  <i data-lucide="pie-chart" class="w-4 h-4"></i>
                 </div>
-                <button onclick="closeModal('modal-checkout')" class="text-slate-400 hover:text-slate-700 p-1">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+              </div>
+              <p id="kpi-ocupacao" class="text-2xl font-bold text-slate-900 mt-3">0%</p>
+              <p id="kpi-ocupacao-sub" class="text-xs text-slate-500 mt-1">0 de 0 quartos ocupados</p>
             </div>
 
-            <div class="p-5 space-y-4">
-                <input type="hidden" id="co-reserva-id">
-
-                <div class="p-3.5 rounded-md bg-slate-50 border border-slate-200 flex items-center justify-between">
-                    <div>
-                        <p id="co-hospede" class="font-bold text-sm text-slate-900">-</p>
-                        <p id="co-detalhe" class="text-xs text-slate-500 mt-0.5">-</p>
-                    </div>
-                    <span id="co-dias" class="font-mono text-xs font-semibold px-2 py-1 rounded bg-white border border-slate-200 text-slate-700">0 diárias</span>
+            <div class="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">Quartos Disponíveis</span>
+                <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                  <i data-lucide="door-open" class="w-4 h-4"></i>
                 </div>
-
-                <div>
-                    <span class="text-xs font-semibold text-slate-700 block mb-1.5">Detalhamento de Lançamentos</span>
-                    <div id="co-itens-lista" class="border border-slate-200 rounded-md divide-y divide-slate-100 max-h-36 overflow-y-auto text-xs"></div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Desconto Concedido (R$)</label>
-                        <input type="number" id="co-desconto" min="0" step="10" value="0" oninput="recalcCheckout()" class="w-full px-3 py-1.5 rounded-md text-sm font-mono bg-white border border-slate-300 focus:outline-none focus:border-forest-600">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Taxa Late Check-out (R$)</label>
-                        <input type="number" id="co-multa" min="0" step="10" value="0" oninput="recalcCheckout()" class="w-full px-3 py-1.5 rounded-md text-sm font-mono bg-white border border-slate-300 focus:outline-none focus:border-forest-600">
-                    </div>
-                </div>
-
-                <div class="p-3.5 rounded-md bg-forest-50 border border-emerald-200 flex items-center justify-between">
-                    <div>
-                        <span class="text-xs font-bold text-forest-700 block">Total Líquido a Receber</span>
-                        <span class="text-[11px] text-emerald-700">A unidade será liberada automaticamente após confirmar</span>
-                    </div>
-                    <span id="co-total" class="font-mono text-xl font-bold text-forest-700 tabular-nums">R$ 0,00</span>
-                </div>
-
-                <div class="pt-1 flex items-center justify-end gap-2">
-                    <button type="button" onclick="closeModal('modal-checkout')" class="px-4 py-2 rounded-md text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
-                    <button type="button" onclick="confirmCheckout()" class="px-4 py-2 rounded-md text-sm font-semibold bg-forest-600 hover:bg-forest-700 text-white transition">
-                        Confirmar Check-out
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== MODAL: CANCELAR RESERVA ==================== -->
-    <div id="modal-cancelar" class="fixed inset-0 bg-slate-900/40 z-50 hidden items-center justify-center p-4">
-        <div class="bg-white border border-slate-200 rounded-lg max-w-md w-full shadow-lg overflow-hidden view-enter">
-            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-                <div>
-                    <h3 class="font-bold text-slate-900 text-base">Cancelar Reserva</h3>
-                    <p class="text-xs text-slate-500">Política de cancelamento e liberação da acomodação</p>
-                </div>
-                <button onclick="closeModal('modal-cancelar')" class="text-slate-400 hover:text-slate-700 p-1">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+              </div>
+              <p id="kpi-disponiveis" class="text-2xl font-bold text-slate-900 mt-3">0</p>
+              <p class="text-xs text-slate-500 mt-1">Prontos para check-in</p>
             </div>
 
-            <div class="p-5 space-y-4">
-                <input type="hidden" id="cancel-reserva-id">
-                <p id="cancel-desc" class="text-sm text-slate-600 leading-relaxed"></p>
-
-                <div class="p-3.5 rounded-md bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
-                    <p class="font-semibold">Política de Antecedência (48 horas)</p>
-                    <p id="cancel-policy-text" class="text-amber-800"></p>
-                    <p class="font-mono font-bold text-sm pt-1 text-amber-950">Multa Aplicada: <span id="cancel-multa-val">R$ 0,00</span></p>
+            <div class="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">Reservas Ativas</span>
+                <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
+                  <i data-lucide="calendar-clock" class="w-4 h-4"></i>
                 </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Motivo do Cancelamento</label>
-                    <input type="text" id="cancel-motivo" value="Solicitação do hóspede" class="w-full px-3 py-2 rounded-md text-sm bg-white border border-slate-300 focus:outline-none focus:border-forest-600">
-                </div>
-
-                <div class="pt-1 flex items-center justify-end gap-2">
-                    <button type="button" onclick="closeModal('modal-cancelar')" class="px-4 py-2 rounded-md text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Voltar</button>
-                    <button type="button" onclick="confirmCancelamento()" class="px-4 py-2 rounded-md text-sm font-semibold bg-red-600 hover:bg-red-700 text-white transition">
-                        Confirmar Cancelamento
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== MODAL: NOVO HÓSPEDE ==================== -->
-    <div id="modal-hospede" class="fixed inset-0 bg-slate-900/40 z-50 hidden items-center justify-center p-4">
-        <div class="bg-white border border-slate-200 rounded-lg max-w-md w-full shadow-lg overflow-hidden view-enter">
-            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-                <h3 class="font-bold text-slate-900 text-base">Cadastrar Hóspede</h3>
-                <button onclick="closeModal('modal-hospede')" class="text-slate-400 hover:text-slate-700 p-1">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+              </div>
+              <p id="kpi-ativas" class="text-2xl font-bold text-slate-900 mt-3">0</p>
+              <p class="text-xs text-slate-500 mt-1">Pendentes, confirmadas ou em estadia</p>
             </div>
 
-            <form onsubmit="handleCreateHospede(event)" class="p-5 space-y-4">
-                <input type="hidden" id="hosp-return-reserva" value="false">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nome Completo</label>
-                    <input type="text" id="hosp-nome" required placeholder="Ex: Gabriel Dornelles" class="w-full px-3 py-2 rounded-md text-sm bg-white border border-slate-300 focus:outline-none focus:border-forest-600">
+            <div class="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">Receita Realizada</span>
+                <div class="w-8 h-8 rounded-lg bg-brand-50 text-brand-700 flex items-center justify-center">
+                  <i data-lucide="wallet" class="w-4 h-4"></i>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">CPF</label>
-                    <input type="text" id="hosp-cpf" required maxlength="14" oninput="maskCPF(this)" placeholder="000.000.000-00" class="w-full px-3 py-2 rounded-md text-sm font-mono bg-white border border-slate-300 focus:outline-none focus:border-forest-600">
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">E-mail</label>
-                        <input type="email" id="hosp-email" required placeholder="gabriel@email.com.br" class="w-full px-3 py-2 rounded-md text-sm bg-white border border-slate-300 focus:outline-none focus:border-forest-600">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Telefone</label>
-                        <input type="text" id="hosp-telefone" required placeholder="(51) 99876-5432" class="w-full px-3 py-2 rounded-md text-sm bg-white border border-slate-300 focus:outline-none focus:border-forest-600">
-                    </div>
-                </div>
-                <div class="pt-2 flex items-center justify-end gap-2">
-                    <button type="button" onclick="closeModal('modal-hospede')" class="px-4 py-2 rounded-md text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
-                    <button type="submit" class="px-4 py-2 rounded-md text-sm font-semibold bg-forest-600 hover:bg-forest-700 text-white transition">Salvar Hóspede</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ==================== MODAL: LANÇAR CONSUMO RÁPIDO ==================== -->
-    <div id="modal-consumo" class="fixed inset-0 bg-slate-900/40 z-50 hidden items-center justify-center p-4">
-        <div class="bg-white border border-slate-200 rounded-lg max-w-md w-full shadow-lg overflow-hidden view-enter">
-            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-                <h3 class="font-bold text-slate-900 text-base">Lançar Consumo Extra</h3>
-                <button onclick="closeModal('modal-consumo')" class="text-slate-400 hover:text-slate-700 p-1">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+              </div>
+              <p id="kpi-receita" class="text-2xl font-bold text-slate-900 mt-3">R$ 0,00</p>
+              <p class="text-xs text-slate-500 mt-1">Check-outs, multas e consumos</p>
             </div>
+          </div>
 
-            <form onsubmit="handleAddConsumo(event, 'modal')" class="p-5 space-y-4">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Quarto / Estadia Ativa</label>
-                    <select id="consumo-reserva-modal" required class="w-full px-3 py-2 rounded-md text-sm bg-white border border-slate-300 focus:outline-none focus:border-forest-600"></select>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Serviço / Produto</label>
-                    <select id="consumo-servico-modal" required class="w-full px-3 py-2 rounded-md text-sm bg-white border border-slate-300 focus:outline-none focus:border-forest-600"></select>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Quantidade</label>
-                    <input type="number" id="consumo-qtd-modal" min="1" max="50" value="1" required class="w-full px-3 py-2 rounded-md text-sm font-mono bg-white border border-slate-300 focus:outline-none focus:border-forest-600">
-                </div>
-                <div class="pt-2 flex items-center justify-end gap-2">
-                    <button type="button" onclick="closeModal('modal-consumo')" class="px-4 py-2 rounded-md text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
-                    <button type="submit" class="px-4 py-2 rounded-md text-sm font-semibold bg-forest-600 hover:bg-forest-700 text-white transition">Adicionar à Conta</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
-
-    <!-- ==================== LÓGICA DO SISTEMA ==================== -->
-    <script>
-        const TODAY_ISO = '2026-11-29';
-
-        const INITIAL_DB = {
-            quartos: [
-                { id_quarto: 1, numero: '101', andar: 1, categoria: 'Standard', capacidade: 2, valor_diaria: 260.00, status: 'Ocupado' },
-                { id_quarto: 2, numero: '102', andar: 1, categoria: 'Standard', capacidade: 2, valor_diaria: 260.00, status: 'Disponível' },
-                { id_quarto: 3, numero: '103', andar: 1, categoria: 'Standard', capacidade: 3, valor_diaria: 295.00, status: 'Reservado' },
-                { id_quarto: 4, numero: '104', andar: 1, categoria: 'Standard', capacidade: 2, valor_diaria: 260.00, status: 'Manutenção' },
-                { id_quarto: 5, numero: '201', andar: 2, categoria: 'Luxo', capacidade: 2, valor_diaria: 420.00, status: 'Ocupado' },
-                { id_quarto: 6, numero: '202', andar: 2, categoria: 'Luxo', capacidade: 3, valor_diaria: 460.00, status: 'Disponível' },
-                { id_quarto: 7, numero: '203', andar: 2, categoria: 'Luxo', capacidade: 2, valor_diaria: 420.00, status: 'Reservado' },
-                { id_quarto: 8, numero: '204', andar: 2, categoria: 'Luxo', capacidade: 2, valor_diaria: 420.00, status: 'Disponível' },
-                { id_quarto: 9, numero: '301', andar: 3, categoria: 'Suíte Master', capacidade: 2, valor_diaria: 740.00, status: 'Ocupado' },
-                { id_quarto: 10, numero: '302', andar: 3, categoria: 'Suíte Master', capacidade: 3, valor_diaria: 790.00, status: 'Disponível' },
-                { id_quarto: 11, numero: '303', andar: 3, categoria: 'Suíte Master', capacidade: 2, valor_diaria: 740.00, status: 'Disponível' },
-                { id_quarto: 12, numero: '304', andar: 3, categoria: 'Presidencial', capacidade: 4, valor_diaria: 1380.00, status: 'Ocupado' }
-            ],
-            hospedes: [
-                { id_hospede: 1, nome: 'Mariana Souza', cpf: '148.920.310-44', email: 'mariana.souza@gmail.com', telefone: '(51) 99814-2201' },
-                { id_hospede: 2, nome: 'Carlos Eduardo Mendes', cpf: '392.810.450-19', email: 'carlos.mendes@uol.com.br', telefone: '(51) 99102-8843' },
-                { id_hospede: 3, nome: 'Fernanda Lima', cpf: '029.441.880-72', email: 'fernanda.lima@outlook.com', telefone: '(11) 98431-9012' },
-                { id_hospede: 4, nome: 'Lucas Almeida', cpf: '812.309.110-05', email: 'lucas.almeida@empresa.com.br', telefone: '(21) 99645-3310' },
-                { id_hospede: 5, nome: 'Beatriz Rocha', cpf: '540.119.670-88', email: 'beatriz.rocha@gmail.com', telefone: '(48) 99923-7741' }
-            ],
-            servicos: [
-                { id_servico: 1, nome: 'Frigobar (Água, Suco e Snacks)', preco: 42.00 },
-                { id_servico: 2, nome: 'Restaurante • Jantar Executivo', preco: 98.00 },
-                { id_servico: 3, nome: 'Café da Manhã Extra', preco: 58.00 },
-                { id_servico: 4, nome: 'Estacionamento Coberto (Diária)', preco: 35.00 },
-                { id_servico: 5, nome: 'Lavanderia Expressa', preco: 45.00 },
-                { id_servico: 6, nome: 'Spa & Massagem Relaxante', preco: 160.00 }
-            ],
-            reservas: [
-                { id_reserva: 101, id_hospede: 1, id_quarto: 1, data_checkin: '2026-11-27', data_checkout: '2026-11-30', status: 'Check-in Realizado', valor_diarias: 780.00, valor_total: 857.00, desconto: 0, multa_cancelamento: 0 },
-                { id_reserva: 102, id_hospede: 2, id_quarto: 5, data_checkin: '2026-11-28', data_checkout: '2026-12-01', status: 'Check-in Realizado', valor_diarias: 1260.00, valor_total: 1456.00, desconto: 0, multa_cancelamento: 0 },
-                { id_reserva: 103, id_hospede: 3, id_quarto: 9, data_checkin: '2026-11-26', data_checkout: '2026-11-29', status: 'Check-in Realizado', valor_diarias: 2220.00, valor_total: 2381.00, desconto: 0, multa_cancelamento: 0 },
-                { id_reserva: 104, id_hospede: 4, id_quarto: 12, data_checkin: '2026-11-28', data_checkout: '2026-12-02', status: 'Check-in Realizado', valor_diarias: 5520.00, valor_total: 5876.00, desconto: 0, multa_cancelamento: 0 },
-                { id_reserva: 105, id_hospede: 5, id_quarto: 3, data_checkin: '2026-11-29', data_checkout: '2026-12-02', status: 'Confirmada', valor_diarias: 885.00, valor_total: 885.00, desconto: 0, multa_cancelamento: 0 },
-                { id_reserva: 106, id_hospede: 1, id_quarto: 7, data_checkin: '2026-12-02', data_checkout: '2026-12-05', status: 'Confirmada', valor_diarias: 1260.00, valor_total: 1260.00, desconto: 0, multa_cancelamento: 0 },
-                { id_reserva: 107, id_hospede: 3, id_quarto: 10, data_checkin: '2026-11-12', data_checkout: '2026-11-15', status: 'Finalizada', valor_diarias: 2370.00, valor_total: 2566.00, desconto: 0, multa_cancelamento: 0 },
-                { id_reserva: 108, id_hospede: 2, id_quarto: 6, data_checkin: '2026-10-18', data_checkout: '2026-10-20', status: 'Finalizada', valor_diarias: 920.00, valor_total: 1004.00, desconto: 0, multa_cancelamento: 0 },
-                { id_reserva: 109, id_hospede: 4, id_quarto: 2, data_checkin: '2026-11-05', data_checkout: '2026-11-07', status: 'Cancelada', valor_diarias: 520.00, valor_total: 104.00, desconto: 0, multa_cancelamento: 104.00 }
-            ],
-            consumos: [
-                { id_consumo: 1, id_reserva: 101, id_servico: 1, quantidade: 1, valor_unitario: 42.00, data_hora: '28/11 19:15' },
-                { id_consumo: 2, id_reserva: 101, id_servico: 4, quantidade: 1, valor_unitario: 35.00, data_hora: '28/11 20:00' },
-                { id_consumo: 3, id_reserva: 102, id_servico: 2, quantidade: 2, valor_unitario: 98.00, data_hora: '28/11 21:30' },
-                { id_consumo: 4, id_reserva: 103, id_servico: 3, quantidade: 2, valor_unitario: 58.00, data_hora: '28/11 08:40' },
-                { id_consumo: 5, id_reserva: 103, id_servico: 5, quantidade: 1, valor_unitario: 45.00, data_hora: '28/11 14:10' },
-                { id_consumo: 6, id_reserva: 104, id_servico: 2, quantidade: 2, valor_unitario: 98.00, data_hora: '29/11 12:50' },
-                { id_consumo: 7, id_reserva: 104, id_servico: 6, quantidade: 1, valor_unitario: 160.00, data_hora: '29/11 15:10' },
-                { id_consumo: 8, id_reserva: 107, id_servico: 2, quantidade: 2, valor_unitario: 98.00, data_hora: '14/11 20:10' },
-                { id_consumo: 9, id_reserva: 108, id_servico: 1, quantidade: 2, valor_unitario: 42.00, data_hora: '19/10 18:20' }
-            ],
-            auditLog: [
-                { time: '15:10', tag: 'CONSUMO', text: 'Spa & Massagem lançado no Quarto 304 (Lucas Almeida)' },
-                { time: '14:18', tag: 'CHECK-OUT', text: 'Conta #107 encerrada • Total faturado R$ 2.566,00' },
-                { time: '11:42', tag: 'CHECK-IN', text: 'Mariana Souza acomodada no Quarto 101' },
-                { time: '09:15', tag: 'RESERVA', text: 'Reserva #105 confirmada para Beatriz Rocha (Quarto 103)' }
-            ]
-        };
-
-        const TAB_META = {
-            painel: {
-                title: 'Painel Geral',
-                subtitle: 'Visão consolidada da ocupação, chegadas e faturamento do hotel'
-            },
-            quartos: {
-                title: 'Mapa de Quartos',
-                subtitle: 'Disponibilidade das acomodações por andar, categoria e situação'
-            },
-            reservas: {
-                title: 'Reservas & Estadias',
-                subtitle: 'Controle de reservas, check-in, check-out e cancelamentos'
-            },
-            servicos: {
-                title: 'Consumos & Serviços',
-                subtitle: 'Lançamentos de frigobar, restaurante, lavanderia, estacionamento e spa'
-            },
-            hospedes: {
-                title: 'Hóspedes',
-                subtitle: 'Cadastro de clientes, documentos e histórico de estadias'
-            }
-        };
-
-        let db = JSON.parse(JSON.stringify(INITIAL_DB));
-        let filterQuartoStatus = 'TODOS';
-        let filterReservaStatus = 'TODAS';
-
-        const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-        const fmtDate = (iso) => {
-            if (!iso) return '-';
-            const [y, m, d] = iso.split('-');
-            return `${d}/${m}/${y}`;
-        };
-        const diffDays = (d1, d2) => {
-            const a = new Date(d1 + 'T00:00:00');
-            const b = new Date(d2 + 'T00:00:00');
-            const days = Math.round((b - a) / 86400000);
-            return days > 0 ? days : 0;
-        };
-
-        function showToast(title, detail, variant = 'success') {
-            const container = document.getElementById('toast-container');
-            const styles = {
-                success: 'bg-white border-l-4 border-l-emerald-600 border-slate-200 text-slate-900',
-                error: 'bg-white border-l-4 border-l-red-600 border-slate-200 text-slate-900',
-                warning: 'bg-white border-l-4 border-l-amber-600 border-slate-200 text-slate-900',
-                info: 'bg-white border-l-4 border-l-slate-700 border-slate-200 text-slate-900'
-            };
-
-            const toast = document.createElement('div');
-            toast.className = `pointer-events-auto border rounded-md p-3.5 shadow-md transition-all duration-200 opacity-0 translate-y-2 ${styles[variant] || styles.info}`;
-            toast.innerHTML = `
-                <p class="text-xs font-bold text-slate-900">${title}</p>
-                <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">${detail}</p>
-            `;
-            container.appendChild(toast);
-
-            requestAnimationFrame(() => toast.classList.remove('opacity-0', 'translate-y-2'));
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 220);
-            }, 4200);
-        }
-
-        function pushAudit(tag, text) {
-            const now = new Date();
-            const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-            db.auditLog.unshift({ time, tag, text });
-            if (db.auditLog.length > 20) db.auditLog.pop();
-        }
-
-        // Controle da Sidebar Mobile
-        function toggleSidebar(open) {
-            const sidebar = document.getElementById('app-sidebar');
-            const backdrop = document.getElementById('sidebar-backdrop');
-            if (open) {
-                sidebar.classList.remove('-translate-x-full');
-                backdrop.classList.remove('hidden');
-            } else {
-                sidebar.classList.add('-translate-x-full');
-                backdrop.classList.add('hidden');
-            }
-        }
-
-        // Navegação entre Telas pela Sidebar
-        function switchTab(tab) {
-            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
-            const activeView = document.getElementById(`view-${tab}`);
-            if (activeView) activeView.classList.remove('hidden');
-
-            document.querySelectorAll('.nav-item').forEach(btn => {
-                if (btn.dataset.tab === tab) {
-                    btn.className = 'nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-md text-sm font-semibold bg-forest-50 text-forest-600 transition';
-                } else {
-                    btn.className = 'nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-md text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition';
-                }
-            });
-
-            if (TAB_META[tab]) {
-                document.getElementById('topbar-title').textContent = TAB_META[tab].title;
-                document.getElementById('topbar-subtitle').textContent = TAB_META[tab].subtitle;
-            }
-
-            toggleSidebar(false);
-            refreshAll();
-        }
-
-        function getConsumosReserva(idReserva) {
-            return db.consumos.filter(c => c.id_reserva === idReserva);
-        }
-
-        function getTotalConsumosReserva(idReserva) {
-            return getConsumosReserva(idReserva).reduce((sum, c) => sum + c.quantidade * c.valor_unitario, 0);
-        }
-
-        function renderStatusBadge(status) {
-            const map = {
-                'Disponível': 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                'Ocupado': 'bg-red-50 text-red-700 border-red-200',
-                'Reservado': 'bg-amber-50 text-amber-700 border-amber-200',
-                'Manutenção': 'bg-slate-100 text-slate-700 border-slate-300',
-                'Confirmada': 'bg-amber-50 text-amber-700 border-amber-200',
-                'Check-in Realizado': 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                'Finalizada': 'bg-slate-100 text-slate-700 border-slate-200',
-                'Cancelada': 'bg-red-50 text-red-700 border-red-200'
-            };
-            return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${map[status] || 'bg-slate-100 text-slate-700'}">${status}</span>`;
-        }
-
-        /**
-         * ============================================================================
-         * 1. PAINEL GERAL
-         * ============================================================================
-         */
-        function renderPainel() {
-            const totalQuartos = db.quartos.length;
-            const ocupados = db.quartos.filter(q => q.status === 'Ocupado').length;
-            const disponiveis = db.quartos.filter(q => q.status === 'Disponível').length;
-            const pctOcup = Math.round((ocupados / totalQuartos) * 100);
-
-            document.getElementById('nav-badge-quartos').textContent = `${disponiveis}/${totalQuartos}`;
-            document.getElementById('kpi-ocupacao').textContent = `${pctOcup}%`;
-            document.getElementById('kpi-ocupacao-sub').textContent = `${ocupados}/${totalQuartos} ocupados`;
-            document.getElementById('kpi-ocupacao-bar').style.width = `${pctOcup}%`;
-
-            const faturado = db.reservas
-                .filter(r => r.status === 'Finalizada' || r.status === 'Cancelada')
-                .reduce((acc, r) => acc + r.valor_total, 0);
-            const emAberto = db.reservas
-                .filter(r => r.status === 'Check-in Realizado')
-                .reduce((acc, r) => acc + r.valor_diarias + getTotalConsumosReserva(r.id_reserva), 0);
-
-            document.getElementById('kpi-receita').textContent = fmtBRL(faturado + emAberto);
-            document.getElementById('kpi-receita-sub').textContent = `${fmtBRL(faturado)} faturados • ${fmtBRL(emAberto)} em aberto`;
-
-            const inHouse = db.reservas.filter(r => r.status === 'Check-in Realizado').length;
-            const chegadas = db.reservas.filter(r => r.status === 'Confirmada').length;
-            document.getElementById('kpi-inhouse').textContent = inHouse;
-            document.getElementById('kpi-confirmadas').textContent = `${chegadas} chegadas`;
-            document.getElementById('nav-badge-reservas').textContent = inHouse + chegadas;
-
-            const checkoutsHoje = db.reservas.filter(r => r.status === 'Check-in Realizado' && r.data_checkout === TODAY_ISO).length;
-            const totalConsumos = db.consumos.reduce((acc, c) => acc + c.quantidade * c.valor_unitario, 0);
-            document.getElementById('kpi-checkouts-hoje').textContent = checkoutsHoje;
-            document.getElementById('kpi-consumos-badge').textContent = `Extras: ${fmtBRL(totalConsumos)}`;
-
-            // Categorias
-            const categorias = ['Standard', 'Luxo', 'Suíte Master', 'Presidencial'];
-            document.getElementById('painel-categorias-list').innerHTML = categorias.map(cat => {
-                const listQ = db.quartos.filter(q => q.categoria === cat);
-                const listOcup = listQ.filter(q => q.status === 'Ocupado').length;
-                const pct = listQ.length ? Math.round((listOcup / listQ.length) * 100) : 0;
-                const rec = db.reservas
-                    .filter(r => {
-                        const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
-                        return q && q.categoria === cat && r.status !== 'Cancelada';
-                    })
-                    .reduce((s, r) => s + (r.status === 'Finalizada' ? r.valor_total : r.valor_diarias + getTotalConsumosReserva(r.id_reserva)), 0);
-
-                return `
-                    <div>
-                        <div class="flex items-center justify-between text-xs mb-1.5">
-                            <span class="font-semibold text-slate-800">${cat} <span class="text-slate-400 font-normal">(${listOcup} de ${listQ.length} unidades ocupadas)</span></span>
-                            <span class="font-mono font-semibold text-slate-900 tabular-nums">${fmtBRL(rec)} <span class="text-slate-400">(${pct}%)</span></span>
-                        </div>
-                        <div class="w-full bg-slate-100 h-2 rounded-sm overflow-hidden">
-                            <div class="bg-forest-600 h-full transition-all duration-300" style="width: ${pct}%"></div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            // Top Serviços
-            const srvAgg = {};
-            db.consumos.forEach(c => {
-                const s = db.servicos.find(item => item.id_servico === c.id_servico);
-                if (!s) return;
-                if (!srvAgg[s.nome]) srvAgg[s.nome] = { nome: s.nome, qtd: 0, total: 0 };
-                srvAgg[s.nome].qtd += c.quantidade;
-                srvAgg[s.nome].total += c.quantidade * c.valor_unitario;
-            });
-            const top3 = Object.values(srvAgg).sort((a, b) => b.total - a.total).slice(0, 3);
-            document.getElementById('painel-top-servicos').innerHTML = top3.map(item => `
-                <div class="p-3 rounded-md bg-slate-50 border border-slate-200/80">
-                    <p class="text-xs font-semibold text-slate-800 truncate">${item.nome}</p>
-                    <div class="mt-1.5 flex items-baseline justify-between">
-                        <span class="text-[11px] text-slate-500">${item.qtd} unid.</span>
-                        <span class="font-mono text-xs font-bold text-slate-900 tabular-nums">${fmtBRL(item.total)}</span>
-                    </div>
-                </div>
-            `).join('');
-
-            // Movimentações Recentes
-            document.getElementById('painel-audit-list').innerHTML = db.auditLog.map(log => `
-                <div class="p-2.5 rounded-md bg-slate-50 border border-slate-200/80 text-xs">
-                    <div class="flex items-center justify-between mb-1">
-                        <span class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700">${log.tag}</span>
-                        <span class="font-mono text-[11px] text-slate-400">${log.time}</span>
-                    </div>
-                    <p class="text-slate-700 leading-snug">${log.text}</p>
-                </div>
-            `).join('');
-
-            // Tabela de Recepção Ativa
-            const ativas = db.reservas.filter(r => r.status === 'Confirmada' || r.status === 'Check-in Realizado');
-            document.getElementById('painel-recepcao-tbody').innerHTML = ativas.length ? ativas.map(r => {
-                const h = db.hospedes.find(item => item.id_hospede === r.id_hospede);
-                const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
-                const extras = getTotalConsumosReserva(r.id_reserva);
-                const parcial = r.valor_diarias + extras;
-
-                return `
-                    <tr class="hover:bg-slate-50/70 transition">
-                        <td class="py-3 px-5 font-mono text-xs font-semibold text-slate-700">#${r.id_reserva}</td>
-                        <td class="py-3 px-4">
-                            <p class="font-semibold text-slate-900 text-xs sm:text-sm">${h.nome}</p>
-                            <p class="font-mono text-[11px] text-slate-400">${h.cpf}</p>
-                        </td>
-                        <td class="py-3 px-4">
-                            <span class="font-mono font-semibold text-slate-900">Q.${q.numero}</span>
-                            <span class="text-xs text-slate-500 block">${q.categoria}</span>
-                        </td>
-                        <td class="py-3 px-4 font-mono text-xs text-slate-600">
-                            ${fmtDate(r.data_checkin)} → ${fmtDate(r.data_checkout)}
-                        </td>
-                        <td class="py-3 px-4 font-mono text-xs tabular-nums">
-                            <span class="font-semibold text-slate-900">${fmtBRL(parcial)}</span>
-                            ${extras > 0 ? `<span class="font-sans block text-[11px] text-slate-500">+ ${fmtBRL(extras)} extras</span>` : ''}
-                        </td>
-                        <td class="py-3 px-4">${renderStatusBadge(r.status)}</td>
-                        <td class="py-3 px-5 text-right">
-                            ${r.status === 'Check-in Realizado' ? `
-                                <button onclick="openCheckoutModal(${r.id_reserva})" class="px-3 py-1 rounded text-xs font-semibold bg-forest-600 hover:bg-forest-700 text-white transition">
-                                    Fazer Check-out
-                                </button>
-                            ` : `
-                                <button onclick="realizarCheckin(${r.id_reserva})" class="px-3 py-1 rounded text-xs font-semibold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 transition">
-                                    Realizar Check-in
-                                </button>
-                            `}
-                        </td>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+              <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-slate-900">Movimentação de Reservas Recentes</h2>
+                <button onclick="switchTab('reservas')" class="text-xs font-medium text-brand-700 hover:text-brand-800">Ver todas</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-50/50">
+                      <th class="py-3 px-6">Hóspede</th>
+                      <th class="py-3 px-4">Quarto</th>
+                      <th class="py-3 px-4">Período</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-6 text-right">Ação</th>
                     </tr>
-                `;
-            }).join('') : `<tr><td colspan="7" class="py-8 text-center text-sm text-slate-400">Nenhuma movimentação ativa na recepção.</td></tr>`;
-        }
+                  </thead>
+                  <tbody id="dashboard-reservas-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+              </div>
+            </div>
 
-        /**
-         * ============================================================================
-         * 2. MAPA DE QUARTOS
-         * ============================================================================
-         */
-        function filterQuartos(status) {
-            filterQuartoStatus = status;
-            document.querySelectorAll('.qfilter-btn').forEach(btn => {
-                if (btn.dataset.qfilter === status) {
-                    btn.className = 'qfilter-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-forest-600 text-white transition';
-                } else {
-                    btn.className = 'qfilter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
-                }
-            });
-            renderQuartos();
-        }
+            <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-6 flex flex-col justify-between">
+              <div>
+                <h2 class="text-sm font-semibold text-slate-900 mb-4">Situação das Unidades</h2>
+                <div id="dashboard-quartos-summary" class="space-y-3"></div>
+              </div>
+              <div class="mt-6 pt-4 border-t border-slate-100">
+                <button onclick="switchTab('quartos')" class="w-full py-2 px-4 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+                  Abrir Mapa de Quartos
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
 
-        function renderQuartos() {
-            const cat = document.getElementById('filter-quarto-cat').value;
-            const list = db.quartos.filter(q => {
-                const okStatus = filterQuartoStatus === 'TODOS' || q.status === filterQuartoStatus;
-                const okCat = cat === 'TODAS' || q.categoria === cat;
-                return okStatus && okCat;
-            });
+        <!-- 2. MAPA DE QUARTOS -->
+        <section id="view-quartos" class="view-panel space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200/80">
+            <div class="flex flex-wrap items-center gap-2" id="quartos-filter-group">
+              <button onclick="filterQuartos('TODOS')" data-qfilter="TODOS" class="q-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-white">Todos</button>
+              <button onclick="filterQuartos('DISPONIVEL')" data-qfilter="DISPONIVEL" class="q-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Disponíveis</button>
+              <button onclick="filterQuartos('OCUPADO')" data-qfilter="OCUPADO" class="q-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Ocupados</button>
+              <button onclick="filterQuartos('LIMPEZA')" data-qfilter="LIMPEZA" class="q-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Em Limpeza</button>
+              <button onclick="filterQuartos('MANUTENCAO')" data-qfilter="MANUTENCAO" class="q-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Manutenção</button>
+            </div>
+            <div class="text-xs text-slate-500">
+              Total exibido: <strong id="quartos-count" class="text-slate-900">0</strong> unidades
+            </div>
+          </div>
 
-            document.getElementById('quartos-grid').innerHTML = list.map(q => {
-                const resAtiva = db.reservas.find(r => r.id_quarto === q.id_quarto && (r.status === 'Check-in Realizado' || r.status === 'Confirmada'));
-                const hosp = resAtiva ? db.hospedes.find(h => h.id_hospede === resAtiva.id_hospede) : null;
+          <div id="quartos-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+        </section>
 
-                return `
-                    <div class="bg-white border border-slate-200 rounded-lg p-4 flex flex-col justify-between hover:border-slate-300 transition">
-                        <div>
-                            <div class="flex items-start justify-between gap-2">
-                                <div>
-                                    <span class="text-[11px] font-medium text-slate-400">${q.andar}º Andar</span>
-                                    <h3 class="font-mono text-lg font-bold text-slate-900">Quarto ${q.numero}</h3>
-                                </div>
-                                ${renderStatusBadge(q.status)}
-                            </div>
+        <!-- 3. RESERVAS & ESTADIAS -->
+        <section id="view-reservas" class="view-panel space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200/80">
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="filterReservas('TODAS')" data-rfilter="TODAS" class="r-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-white">Todas</button>
+              <button onclick="filterReservas('PENDENTE')" data-rfilter="PENDENTE" class="r-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Pendentes</button>
+              <button onclick="filterReservas('CONFIRMADA')" data-rfilter="CONFIRMADA" class="r-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Confirmadas</button>
+              <button onclick="filterReservas('CHECK-IN')" data-rfilter="CHECK-IN" class="r-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Check-in Realizado</button>
+              <button onclick="filterReservas('CHECK-OUT')" data-rfilter="CHECK-OUT" class="r-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Finalizadas</button>
+              <button onclick="filterReservas('CANCELADA')" data-rfilter="CANCELADA" class="r-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Canceladas</button>
+              <button onclick="filterReservas('NO-SHOW')" data-rfilter="NO-SHOW" class="r-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">No-Show</button>
+            </div>
+            <div class="relative w-full sm:w-64">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="reserva-search" oninput="renderReservas()" placeholder="Buscar hóspede ou quarto..." class="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600" />
+            </div>
+          </div>
 
-                            <div class="mt-2.5 flex items-center gap-2 text-xs text-slate-600">
-                                <span class="font-semibold text-slate-800">${q.categoria}</span>
-                                <span class="text-slate-300">•</span>
-                                <span>Cap. ${q.capacidade} hóspedes</span>
-                            </div>
+          <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-50/50">
+                    <th class="py-3.5 px-6">ID</th>
+                    <th class="py-3.5 px-4">Hóspede</th>
+                    <th class="py-3.5 px-4">Quarto</th>
+                    <th class="py-3.5 px-4">Check-in / Check-out</th>
+                    <th class="py-3.5 px-4">Total</th>
+                    <th class="py-3.5 px-4">Status</th>
+                    <th class="py-3.5 px-6 text-right">Operações</th>
+                  </tr>
+                </thead>
+                <tbody id="reservas-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
 
-                            <div class="mt-3.5 pt-3 border-t border-slate-100 text-xs">
-                                ${hosp ? `
-                                    <div class="bg-slate-50 border border-slate-200/70 rounded p-2.5">
-                                        <span class="text-[10px] font-semibold uppercase text-slate-400 block">${resAtiva.status === 'Check-in Realizado' ? 'Hóspede Atual' : 'Reserva Confirmada'}</span>
-                                        <span class="font-semibold text-slate-900 block truncate mt-0.5">${hosp.nome}</span>
-                                        <span class="font-mono text-[11px] text-slate-500">Saída: ${fmtDate(resAtiva.data_checkout)}</span>
-                                    </div>
-                                ` : `
-                                    <div class="py-2.5 text-slate-400">
-                                        Unidade livre de ocupação ativa
-                                    </div>
-                                `}
-                            </div>
-                        </div>
-
-                        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                            <div>
-                                <span class="text-[10px] text-slate-400 block">Diária</span>
-                                <span class="font-mono text-sm font-bold text-slate-900 tabular-nums">${fmtBRL(q.valor_diaria)}</span>
-                            </div>
-
-                            <div class="flex items-center gap-1.5">
-                                ${q.status === 'Disponível' ? `
-                                    <button onclick="openReservaModal(${q.id_quarto})" class="px-2.5 py-1.5 rounded text-xs font-semibold bg-forest-600 hover:bg-forest-700 text-white transition">
-                                        Reservar
-                                    </button>
-                                    <button onclick="toggleManutencao(${q.id_quarto})" class="p-1.5 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-100 border border-slate-200 transition" title="Colocar em manutenção">
-                                        <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                ` : ''}
-                                ${q.status === 'Manutenção' ? `
-                                    <button onclick="toggleManutencao(${q.id_quarto})" class="px-2.5 py-1.5 rounded text-xs font-semibold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 transition">
-                                        Liberar Unidade
-                                    </button>
-                                ` : ''}
-                                ${q.status === 'Ocupado' && resAtiva ? `
-                                    <button onclick="openCheckoutModal(${resAtiva.id_reserva})" class="px-2.5 py-1.5 rounded text-xs font-semibold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 transition">
-                                        Check-out
-                                    </button>
-                                ` : ''}
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-            lucide.createIcons();
-        }
-
-        function toggleManutencao(idQuarto) {
-            const q = db.quartos.find(item => item.id_quarto === idQuarto);
-            if (!q) return;
-            if (q.status === 'Disponível') {
-                q.status = 'Manutenção';
-                pushAudit('MANUTENÇÃO', `Quarto ${q.numero} bloqueado para manutenção`);
-                showToast('Status Atualizado', `Quarto ${q.numero} colocado em manutenção.`, 'warning');
-            } else if (q.status === 'Manutenção') {
-                q.status = 'Disponível';
-                pushAudit('MANUTENÇÃO', `Quarto ${q.numero} liberado e disponível`);
-                showToast('Unidade Liberada', `Quarto ${q.numero} disponível para novas reservas.`, 'success');
-            }
-            refreshAll();
-        }
-
-        /**
-         * ============================================================================
-         * 3. RESERVAS & ESTADIAS
-         * ============================================================================
-         */
-        function filterReservas(status) {
-            filterReservaStatus = status;
-            document.querySelectorAll('.rfilter-btn').forEach(btn => {
-                if (btn.dataset.rfilter === status) {
-                    btn.className = 'rfilter-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-forest-600 text-white transition';
-                } else {
-                    btn.className = 'rfilter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
-                }
-            });
-            renderReservas();
-        }
-
-        function renderReservas() {
-            const term = (document.getElementById('search-reserva').value || '').toLowerCase();
-            const list = db.reservas
-                .filter(r => filterReservaStatus === 'TODAS' || r.status === filterReservaStatus)
-                .filter(r => {
-                    const h = db.hospedes.find(item => item.id_hospede === r.id_hospede);
-                    const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
-                    return `${r.id_reserva} ${h?.nome || ''} ${h?.cpf || ''} ${q?.numero || ''}`.toLowerCase().includes(term);
-                })
-                .sort((a, b) => b.id_reserva - a.id_reserva);
-
-            document.getElementById('reservas-tbody').innerHTML = list.length ? list.map(r => {
-                const h = db.hospedes.find(item => item.id_hospede === r.id_hospede);
-                const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
-                const extras = getTotalConsumosReserva(r.id_reserva);
-                const total = (r.status === 'Finalizada' || r.status === 'Cancelada') ? r.valor_total : r.valor_diarias + extras;
-
-                return `
-                    <tr class="hover:bg-slate-50/70 transition">
-                        <td class="py-3 px-5 font-mono text-xs font-semibold text-slate-700">#${r.id_reserva}</td>
-                        <td class="py-3 px-4">
-                            <p class="font-semibold text-slate-900">${h.nome}</p>
-                            <p class="font-mono text-[11px] text-slate-400">${h.cpf}</p>
-                        </td>
-                        <td class="py-3 px-4">
-                            <span class="font-mono font-semibold text-slate-900">Quarto ${q.numero}</span>
-                            <span class="text-xs text-slate-500 block">${q.categoria}</span>
-                        </td>
-                        <td class="py-3 px-4 font-mono text-xs text-slate-600">
-                            ${fmtDate(r.data_checkin)} → ${fmtDate(r.data_checkout)}
-                            <span class="font-sans text-[11px] text-slate-400 block">${diffDays(r.data_checkin, r.data_checkout)} diárias</span>
-                        </td>
-                        <td class="py-3 px-4 font-mono text-xs tabular-nums">
-                            <span class="font-bold text-slate-900">${fmtBRL(total)}</span>
-                            ${extras > 0 && r.status !== 'Cancelada' ? `<span class="font-sans block text-[11px] text-slate-500">+ ${fmtBRL(extras)} extras</span>` : ''}
-                            ${r.status === 'Cancelada' ? `<span class="font-sans block text-[11px] text-red-600">Multa retida</span>` : ''}
-                        </td>
-                        <td class="py-3 px-4">${renderStatusBadge(r.status)}</td>
-                        <td class="py-3 px-5 text-right">
-                            <div class="inline-flex items-center gap-1.5">
-                                ${r.status === 'Confirmada' ? `
-                                    <button onclick="realizarCheckin(${r.id_reserva})" class="px-2.5 py-1 rounded text-xs font-semibold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 transition">
-                                        Check-in
-                                    </button>
-                                    <button onclick="openCancelarModal(${r.id_reserva})" class="px-2.5 py-1 rounded text-xs font-semibold bg-white hover:bg-red-50 text-red-700 border border-red-200 transition">
-                                        Cancelar
-                                    </button>
-                                ` : ''}
-                                ${r.status === 'Check-in Realizado' ? `
-                                    <button onclick="openCheckoutModal(${r.id_reserva})" class="px-2.5 py-1 rounded text-xs font-semibold bg-forest-600 hover:bg-forest-700 text-white transition">
-                                        Fazer Check-out
-                                    </button>
-                                ` : ''}
-                                ${(r.status === 'Finalizada' || r.status === 'Cancelada') ? `
-                                    <span class="text-xs text-slate-400">Encerrada</span>
-                                ` : ''}
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }).join('') : `<tr><td colspan="7" class="py-8 text-center text-sm text-slate-400">Nenhuma reserva encontrada.</td></tr>`;
-        }
-
-        function openReservaModal(preQuartoId = null) {
-            document.getElementById('reserva-error-box').classList.add('hidden');
-            document.getElementById('res-hospede').innerHTML = db.hospedes
-                .map(h => `<option value="${h.id_hospede}">${h.nome} (${h.cpf})</option>`).join('');
-            document.getElementById('res-quarto').innerHTML = db.quartos
-                .filter(q => q.status !== 'Manutenção')
-                .map(q => `<option value="${q.id_quarto}" ${preQuartoId === q.id_quarto ? 'selected' : ''}>Quarto ${q.numero} • ${q.categoria} (${fmtBRL(q.valor_diaria)}/dia)</option>`).join('');
-
-            document.getElementById('res-checkin').value = '2026-12-01';
-            document.getElementById('res-checkout').value = '2026-12-03';
-            updateReservaSummary();
-            openModal('modal-reserva');
-        }
-
-        function updateReservaSummary() {
-            const idQuarto = Number(document.getElementById('res-quarto').value);
-            const checkin = document.getElementById('res-checkin').value;
-            const checkout = document.getElementById('res-checkout').value;
-            const q = db.quartos.find(item => item.id_quarto === idQuarto);
-            const dias = diffDays(checkin, checkout);
-            document.getElementById('res-summary-dias').textContent = `${dias} ${dias === 1 ? 'diária' : 'diárias'}`;
-            document.getElementById('res-summary-total').textContent = fmtBRL(q ? dias * q.valor_diaria : 0);
-        }
-
-        function handleCreateReserva(e) {
-            e.preventDefault();
-            const errBox = document.getElementById('reserva-error-box');
-            const errMsg = document.getElementById('reserva-error-msg');
-            errBox.classList.add('hidden');
-
-            const idHospede = Number(document.getElementById('res-hospede').value);
-            const idQuarto = Number(document.getElementById('res-quarto').value);
-            const checkin = document.getElementById('res-checkin').value;
-            const checkout = document.getElementById('res-checkout').value;
-
-            if (checkout <= checkin) {
-                errMsg.textContent = 'A data de check-out deve ser posterior à data de check-in.';
-                errBox.classList.remove('hidden');
-                return;
-            }
-
-            const conflito = db.reservas.find(r => {
-                if (r.id_quarto !== idQuarto) return false;
-                if (r.status === 'Cancelada' || r.status === 'Finalizada') return false;
-                return (checkin < r.data_checkout) && (checkout > r.data_checkin);
-            });
-
-            if (conflito) {
-                const q = db.quartos.find(item => item.id_quarto === idQuarto);
-                errMsg.textContent = `O Quarto ${q.numero} já possui uma reserva ativa (#${conflito.id_reserva}) entre ${fmtDate(conflito.data_checkin)} e ${fmtDate(conflito.data_checkout)}. Escolha outra data ou acomodação.`;
-                errBox.classList.remove('hidden');
-                showToast('Conflito de Datas', `O Quarto ${q.numero} já está ocupado ou reservado neste período.`, 'error');
-                return;
-            }
-
-            const q = db.quartos.find(item => item.id_quarto === idQuarto);
-            const h = db.hospedes.find(item => item.id_hospede === idHospede);
-            const dias = diffDays(checkin, checkout);
-            const valorDiarias = dias * q.valor_diaria;
-            const newId = Math.max(...db.reservas.map(r => r.id_reserva), 100) + 1;
-
-            db.reservas.push({
-                id_reserva: newId,
-                id_hospede: idHospede,
-                id_quarto: idQuarto,
-                data_checkin: checkin,
-                data_checkout: checkout,
-                status: 'Confirmada',
-                valor_diarias: valorDiarias,
-                valor_total: valorDiarias,
-                desconto: 0,
-                multa_cancelamento: 0
-            });
-
-            if (q.status === 'Disponível') q.status = 'Reservado';
-
-            pushAudit('RESERVA', `Reserva #${newId} confirmada para ${h.nome} (Quarto ${q.numero})`);
-            showToast('Reserva Registrada', `Reserva #${newId} criada para o Quarto ${q.numero}.`, 'success');
-            closeModal('modal-reserva');
-            refreshAll();
-        }
-
-        function realizarCheckin(idReserva) {
-            const r = db.reservas.find(item => item.id_reserva === idReserva);
-            if (!r || r.status !== 'Confirmada') return;
-            const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
-            const h = db.hospedes.find(item => item.id_hospede === r.id_hospede);
-            r.status = 'Check-in Realizado';
-            if (q) q.status = 'Ocupado';
-
-            pushAudit('CHECK-IN', `${h.nome} acomodado no Quarto ${q.numero}`);
-            showToast('Check-in Concluído', `Hóspede acomodado no Quarto ${q.numero}.`, 'success');
-            refreshAll();
-        }
-
-        function openCheckoutModal(idReserva) {
-            const r = db.reservas.find(item => item.id_reserva === idReserva);
-            if (!r) return;
-            const h = db.hospedes.find(item => item.id_hospede === r.id_hospede);
-            const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
-            const consumos = getConsumosReserva(idReserva);
-            const dias = diffDays(r.data_checkin, r.data_checkout);
-
-            document.getElementById('co-reserva-id').value = idReserva;
-            document.getElementById('co-hospede').textContent = h.nome;
-            document.getElementById('co-detalhe').textContent = `Quarto ${q.numero} (${q.categoria}) • Reserva #${idReserva}`;
-            document.getElementById('co-dias').textContent = `${dias} ${dias === 1 ? 'diária' : 'diárias'}`;
-            document.getElementById('co-desconto').value = 0;
-            document.getElementById('co-multa').value = 0;
-
-            const linhas = [
-                `<div class="p-2.5 flex justify-between bg-slate-50/70">
-                    <span class="text-slate-700 font-medium">Hospedagem (${dias}x ${fmtBRL(q.valor_diaria)})</span>
-                    <span class="font-mono font-semibold text-slate-900">${fmtBRL(r.valor_diarias)}</span>
-                </div>`
-            ];
-            consumos.forEach(c => {
-                const srv = db.servicos.find(s => s.id_servico === c.id_servico);
-                linhas.push(`
-                    <div class="p-2.5 flex justify-between">
-                        <span class="text-slate-600">${c.quantidade}x ${srv ? srv.nome : 'Serviço'}</span>
-                        <span class="font-mono text-slate-800">${fmtBRL(c.quantidade * c.valor_unitario)}</span>
-                    </div>
-                `);
-            });
-            document.getElementById('co-itens-lista').innerHTML = linhas.join('');
-
-            recalcCheckout();
-            openModal('modal-checkout');
-        }
-
-        function recalcCheckout() {
-            const idReserva = Number(document.getElementById('co-reserva-id').value);
-            const r = db.reservas.find(item => item.id_reserva === idReserva);
-            if (!r) return;
-            const extras = getTotalConsumosReserva(idReserva);
-            const desc = Math.max(0, Number(document.getElementById('co-desconto').value) || 0);
-            const multa = Math.max(0, Number(document.getElementById('co-multa').value) || 0);
-            const total = Math.max(0, r.valor_diarias + extras - desc + multa);
-            document.getElementById('co-total').textContent = fmtBRL(total);
-        }
-
-        function confirmCheckout() {
-            const idReserva = Number(document.getElementById('co-reserva-id').value);
-            const r = db.reservas.find(item => item.id_reserva === idReserva);
-            if (!r) return;
-
-            const extras = getTotalConsumosReserva(idReserva);
-            const desc = Math.max(0, Number(document.getElementById('co-desconto').value) || 0);
-            const multa = Math.max(0, Number(document.getElementById('co-multa').value) || 0);
-            const total = Math.max(0, r.valor_diarias + extras - desc + multa);
-
-            r.status = 'Finalizada';
-            r.desconto = desc;
-            r.valor_total = total;
-
-            const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
-            const outraConfirmada = db.reservas.find(item => item.id_quarto === r.id_quarto && item.status === 'Confirmada');
-            if (q) q.status = outraConfirmada ? 'Reservado' : 'Disponível';
-
-            pushAudit('CHECK-OUT', `Conta #${idReserva} fechada em ${fmtBRL(total)} • Quarto ${q.numero} liberado`);
-            showToast('Check-out Finalizado', `Reserva #${idReserva} encerrada no valor de ${fmtBRL(total)}.`, 'success');
-            closeModal('modal-checkout');
-            refreshAll();
-        }
-
-        function openCancelarModal(idReserva) {
-            const r = db.reservas.find(item => item.id_reserva === idReserva);
-            if (!r) return;
-            const h = db.hospedes.find(item => item.id_hospede === r.id_hospede);
-            const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
-
-            const diasAntecedencia = diffDays(TODAY_ISO, r.data_checkin);
-            const cobraMulta = diasAntecedencia <= 2;
-            const multa = cobraMulta ? r.valor_diarias * 0.20 : 0;
-
-            document.getElementById('cancel-reserva-id').value = idReserva;
-            document.getElementById('cancel-desc').innerHTML = `Confirma o cancelamento da reserva <strong>#${idReserva}</strong> de <strong>${h.nome}</strong> para o <strong>Quarto ${q.numero}</strong> (entrada prevista em ${fmtDate(r.data_checkin)})?`;
-            document.getElementById('cancel-policy-text').textContent = cobraMulta
-                ? `Prazo inferior a 48h (${diasAntecedencia} dia(s)): aplica retenção de 20% sobre as diárias.`
-                : `Antecedência de ${diasAntecedencia} dia(s) (≥ 48h): cancelamento isento de multa.`;
-            document.getElementById('cancel-multa-val').textContent = fmtBRL(multa);
-
-            openModal('modal-cancelar');
-        }
-
-        function confirmCancelamento() {
-            const idReserva = Number(document.getElementById('cancel-reserva-id').value);
-            const r = db.reservas.find(item => item.id_reserva === idReserva);
-            if (!r) return;
-
-            const diasAntecedencia = diffDays(TODAY_ISO, r.data_checkin);
-            const multa = diasAntecedencia <= 2 ? r.valor_diarias * 0.20 : 0;
-
-            r.status = 'Cancelada';
-            r.multa_cancelamento = multa;
-            r.valor_total = multa;
-
-            const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
-            const outraAtiva = db.reservas.find(item => item.id_quarto === r.id_quarto && (item.status === 'Confirmada' || item.status === 'Check-in Realizado'));
-            if (q && !outraAtiva) q.status = 'Disponível';
-
-            pushAudit('CANCELAMENTO', `Reserva #${idReserva} cancelada • Multa retida: ${fmtBRL(multa)}`);
-            showToast('Reserva Cancelada', `Reserva #${idReserva} cancelada. Multa retida: ${fmtBRL(multa)}.`, 'warning');
-            closeModal('modal-cancelar');
-            refreshAll();
-        }
-
-        /**
-         * ============================================================================
-         * 4. CONSUMOS & SERVIÇOS
-         * ============================================================================
-         */
-        function populateConsumoSelects() {
-            const ativas = db.reservas.filter(r => r.status === 'Check-in Realizado');
-            const resOpts = ativas.length
-                ? ativas.map(r => {
-                    const q = db.quartos.find(item => item.id_quarto === r.id_quarto);
-                    const h = db.hospedes.find(item => item.id_hospede === r.id_hospede);
-                    return `<option value="${r.id_reserva}">Quarto ${q.numero} — ${h.nome} (#${r.id_reserva})</option>`;
-                }).join('')
-                : '<option value="">Nenhuma estadia ativa no momento</option>';
-
-            const srvOpts = db.servicos.map(s => `<option value="${s.id_servico}">${s.nome} (${fmtBRL(s.preco)})</option>`).join('');
-
-            ['inline', 'modal'].forEach(k => {
-                const rEl = document.getElementById(`consumo-reserva-${k}`);
-                const sEl = document.getElementById(`consumo-servico-${k}`);
-                if (rEl) rEl.innerHTML = resOpts;
-                if (sEl) sEl.innerHTML = srvOpts;
-            });
-        }
-
-        function openConsumoModal() {
-            populateConsumoSelects();
-            openModal('modal-consumo');
-        }
-
-        function handleAddConsumo(e, source) {
-            e.preventDefault();
-            const idReserva = Number(document.getElementById(`consumo-reserva-${source}`).value);
-            const idServico = Number(document.getElementById(`consumo-servico-${source}`).value);
-            const qtd = Math.max(1, Number(document.getElementById(`consumo-qtd-${source}`).value) || 1);
-
-            if (!idReserva) {
-                showToast('Operação Inválida', 'Selecione uma estadia com check-in ativo.', 'warning');
-                return;
-            }
-
-            const srv = db.servicos.find(s => s.id_servico === idServico);
-            const res = db.reservas.find(r => r.id_reserva === idReserva);
-            const q = db.quartos.find(item => item.id_quarto === res.id_quarto);
-
-            const now = new Date();
-            const dh = `29/11 ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-
-            db.consumos.unshift({
-                id_consumo: db.consumos.length + 1,
-                id_reserva: idReserva,
-                id_servico: idServico,
-                quantidade: qtd,
-                valor_unitario: srv.preco,
-                data_hora: dh
-            });
-
-            pushAudit('CONSUMO', `${qtd}x ${srv.nome} lançado no Quarto ${q.numero}`);
-            showToast('Consumo Registrado', `${qtd}x ${srv.nome} adicionado à conta do Quarto ${q.numero}.`, 'success');
-            if (source === 'modal') closeModal('modal-consumo');
-            refreshAll();
-        }
-
-        function renderServicos() {
-            populateConsumoSelects();
-
-            document.getElementById('catalogo-servicos-list').innerHTML = db.servicos.map(s => `
-                <div class="py-2 flex items-center justify-between">
-                    <span class="text-slate-700">${s.nome}</span>
-                    <span class="font-mono font-semibold text-slate-900">${fmtBRL(s.preco)}</span>
+        <!-- 4. CONSUMOS & SERVIÇOS -->
+        <section id="view-consumos" class="view-panel space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white p-6 rounded-xl border border-slate-200/80 shadow-xs h-fit">
+              <h2 class="text-sm font-semibold text-slate-900 mb-1">Lançar Consumo na Estadia</h2>
+              <p class="text-xs text-slate-500 mb-5">Adicione itens de frigobar, restaurante ou lavanderia a uma estadia ativa.</p>
+              <form id="form-consumo" onsubmit="handleAddConsumo(event)" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-medium text-slate-700 mb-1.5">Estadia Ativa (Check-in)</label>
+                  <select id="consumo-reserva-select" required class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-brand-600"></select>
                 </div>
-            `).join('');
+                <div>
+                  <label class="block text-xs font-medium text-slate-700 mb-1.5">Serviço / Produto</label>
+                  <select id="consumo-servico-select" required class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-brand-600"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-700 mb-1.5">Quantidade</label>
+                  <input type="number" id="consumo-qtd" min="1" max="100" value="1" required class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600" />
+                </div>
+                <button type="submit" class="w-full py-2.5 px-4 rounded-lg text-xs font-medium text-white bg-brand-700 hover:bg-brand-800 transition-colors">
+                  Registrar Lançamento
+                </button>
+              </form>
+            </div>
 
-            const filterSt = document.getElementById('filter-consumo-status')?.value || 'TODOS';
-            const filteredConsumos = db.consumos.filter(c => {
-                const res = db.reservas.find(r => r.id_reserva === c.id_reserva);
-                const aberta = res && res.status === 'Check-in Realizado';
-                if (filterSt === 'ABERTO') return aberta;
-                if (filterSt === 'FATURADO') return !aberta;
-                return true;
-            });
-
-            const total = filteredConsumos.reduce((s, c) => s + c.quantidade * c.valor_unitario, 0);
-            document.getElementById('servicos-total-badge').textContent = `Total: ${fmtBRL(total)}`;
-
-            document.getElementById('consumos-tbody').innerHTML = filteredConsumos.length ? filteredConsumos.map(c => {
-                const res = db.reservas.find(r => r.id_reserva === c.id_reserva);
-                const h = res ? db.hospedes.find(item => item.id_hospede === res.id_hospede) : null;
-                const q = res ? db.quartos.find(item => item.id_quarto === res.id_quarto) : null;
-                const srv = db.servicos.find(s => s.id_servico === c.id_servico);
-                const aberta = res && res.status === 'Check-in Realizado';
-
-                return `
-                    <tr class="hover:bg-slate-50/70 transition">
-                        <td class="py-3 px-5 font-mono text-xs font-semibold text-slate-900">Q.${q ? q.numero : '-'} <span class="text-slate-400 font-normal">#${c.id_reserva}</span></td>
-                        <td class="py-3 px-4 text-xs text-slate-700">${h ? h.nome : '-'}</td>
-                        <td class="py-3 px-4">
-                            <span class="text-xs font-semibold text-slate-800">${srv ? srv.nome : '-'}</span>
-                            <span class="font-mono text-[11px] text-slate-400 block">${c.data_hora}</span>
-                        </td>
-                        <td class="py-3 px-4 text-center font-mono text-xs">${c.quantidade}</td>
-                        <td class="py-3 px-4 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">${fmtBRL(c.quantidade * c.valor_unitario)}</td>
-                        <td class="py-3 px-5 text-center">
-                            ${aberta
-                                ? '<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">Em Aberto</span>'
-                                : '<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">Faturado</span>'}
-                        </td>
+            <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+              <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-slate-900">Histórico de Consumos Lançados</h2>
+                <span id="consumos-total-badge" class="text-xs font-semibold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-md">R$ 0,00</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-50/50">
+                      <th class="py-3 px-6">Quarto / Hóspede</th>
+                      <th class="py-3 px-4">Item</th>
+                      <th class="py-3 px-4">Qtd</th>
+                      <th class="py-3 px-4">Data</th>
+                      <th class="py-3 px-6 text-right">Subtotal</th>
                     </tr>
-                `;
-            }).join('') : `<tr><td colspan="6" class="py-8 text-center text-sm text-slate-400">Nenhum lançamento encontrado para este filtro.</td></tr>`;
+                  </thead>
+                  <tbody id="consumos-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. HÓSPEDES -->
+        <section id="view-hospedes" class="view-panel space-y-6">
+          <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 class="text-sm font-semibold text-slate-900">Cadastro de Hóspedes</h2>
+                <p class="text-xs text-slate-500">Base de clientes titulares registrados no sistema</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="relative w-64">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input type="text" id="hospede-search" oninput="renderHospedes()" placeholder="Buscar por nome ou CPF..." class="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600" />
+                </div>
+                <button onclick="openModal('modal-hospede')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-white bg-brand-700 hover:bg-brand-800">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Cadastrar
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-50/50">
+                    <th class="py-3 px-6">Nome Completo</th>
+                    <th class="py-3 px-4">CPF</th>
+                    <th class="py-3 px-4">E-mail</th>
+                    <th class="py-3 px-4">Telefone</th>
+                    <th class="py-3 px-6 text-right">Estadias</th>
+                  </tr>
+                </thead>
+                <tbody id="hospedes-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: NOVA RESERVA -->
+  <dialog id="modal-reserva" class="rounded-2xl border border-slate-200 shadow-xl p-0 w-full max-w-lg bg-white text-slate-900">
+    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+      <h3 class="text-base font-semibold">Nova Reserva</h3>
+      <button onclick="closeModal('modal-reserva')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <form onsubmit="handleCreateReserva(event)" class="p-6 space-y-4">
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1.5">Hóspede Titular</label>
+        <div class="flex gap-2">
+          <select id="res-hospede" required class="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-brand-600"></select>
+          <button type="button" onclick="closeModal('modal-reserva'); openModal('modal-hospede');" class="px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg">+ Novo</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3">
+        <div class="col-span-2">
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Unidade / Quarto</label>
+          <select id="res-quarto" onchange="updateReservaPreview()" required class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-brand-600"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Hóspedes</label>
+          <input type="number" id="res-num-hospedes" min="1" max="10" value="1" required class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Data de Check-in</label>
+          <input type="date" id="res-checkin" onchange="updateReservaPreview()" required class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Data de Check-out</label>
+          <input type="date" id="res-checkout" onchange="updateReservaPreview()" required class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600" />
+        </div>
+      </div>
+
+      <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/70 flex items-center justify-between">
+        <div>
+          <span class="text-xs text-slate-500 block">Duração da Estadia</span>
+          <span id="res-preview-dias" class="text-sm font-semibold text-slate-900">0 diárias</span>
+        </div>
+        <div class="text-right">
+          <span class="text-xs text-slate-500 block">Valor Bruto das Diárias</span>
+          <span id="res-preview-valor" class="text-base font-bold text-brand-700">R$ 0,00</span>
+        </div>
+      </div>
+
+      <div id="res-error-box" class="hidden p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700"></div>
+
+      <div class="pt-2 flex justify-end gap-2">
+        <button type="button" onclick="closeModal('modal-reserva')" class="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded-lg text-xs font-medium text-white bg-brand-700 hover:bg-brand-800">Confirmar Reserva</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: NOVO HÓSPEDE -->
+  <dialog id="modal-hospede" class="rounded-2xl border border-slate-200 shadow-xl p-0 w-full max-w-md bg-white text-slate-900">
+    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+      <h3 class="text-base font-semibold">Cadastrar Hóspede</h3>
+      <button onclick="closeModal('modal-hospede')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <form onsubmit="handleCreateHospede(event)" class="p-6 space-y-4">
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1.5">Nome Completo</label>
+        <input type="text" id="hosp-nome" minlength="2" maxlength="100" required placeholder="Ex: Mariana Costa" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1.5">CPF (11 dígitos)</label>
+        <input type="text" id="hosp-cpf" oninput="maskCPF(this)" required placeholder="000.000.000-00" maxlength="14" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">E-mail</label>
+          <input type="email" id="hosp-email" maxlength="100" required placeholder="email@dominio.com" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Telefone</label>
+          <input type="text" id="hosp-tel" oninput="maskTelefone(this)" maxlength="15" placeholder="(51) 99999-0000" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600" />
+        </div>
+      </div>
+      <div class="pt-2 flex justify-end gap-2">
+        <button type="button" onclick="closeModal('modal-hospede')" class="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded-lg text-xs font-medium text-white bg-brand-700 hover:bg-brand-800">Salvar Cadastro</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: CHECK-OUT & FECHAMENTO -->
+  <dialog id="modal-checkout" class="rounded-2xl border border-slate-200 shadow-xl p-0 w-full max-w-md bg-white text-slate-900">
+    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+      <h3 class="text-base font-semibold">Check-out & Fechamento de Conta</h3>
+      <button onclick="closeModal('modal-checkout')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <form onsubmit="handleConfirmCheckout(event)" class="p-6 space-y-4">
+      <input type="hidden" id="co-reserva-id" />
+      <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-2 text-xs">
+        <div class="flex justify-between">
+          <span class="text-slate-500">Hóspede / Unidade:</span>
+          <span id="co-info-hospede" class="font-semibold text-slate-900"></span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Diárias Brutas:</span>
+          <span id="co-val-diarias" class="font-medium text-slate-800">R$ 0,00</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Desconto Fidelidade (RN-05):</span>
+          <span id="co-val-desconto" class="font-medium text-emerald-700">0%</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Consumos Lançados:</span>
+          <span id="co-val-consumos" class="font-medium text-slate-800">R$ 0,00</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Taxa Late Check-out (RN-08):</span>
+          <span id="co-val-taxa" class="font-medium text-amber-700">R$ 0,00</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Total Final Calculado:</span>
+          <span id="co-val-final" class="font-semibold text-slate-900">R$ 0,00</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Sinal / Pagamento Anterior:</span>
+          <span id="co-val-ja-pago" class="font-medium text-slate-700">R$ 0,00</span>
+        </div>
+        <div class="pt-2 border-t border-slate-200 flex justify-between items-center">
+          <span class="font-semibold text-slate-700">Saldo Mínimo a Quitar (RN-09):</span>
+          <span id="co-val-saldo" class="text-base font-bold text-brand-700">R$ 0,00</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Valor Recebido (R$)</label>
+          <input type="number" id="co-valor-recebido" min="0" step="0.01" required class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Forma de Pagamento</label>
+          <select id="co-forma" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-brand-600">
+            <option value="PIX">PIX</option>
+            <option value="CARTAO_CREDITO">Cartão de Crédito</option>
+            <option value="CARTAO_DEBITO">Cartão de Débito</option>
+            <option value="DINHEIRO">Dinheiro</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end gap-2">
+        <button type="button" onclick="closeModal('modal-checkout')" class="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Voltar</button>
+        <button type="submit" class="px-4 py-2 rounded-lg text-xs font-medium text-white bg-brand-700 hover:bg-brand-800">Confirmar Check-out</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: CANCELAMENTO -->
+  <dialog id="modal-cancelamento" class="rounded-2xl border border-slate-200 shadow-xl p-0 w-full max-w-md bg-white text-slate-900">
+    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+      <h3 class="text-base font-semibold text-red-700">Cancelar Reserva (RN-04)</h3>
+      <button onclick="closeModal('modal-cancelamento')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <form onsubmit="handleConfirmCancelamento(event)" class="p-6 space-y-4">
+      <input type="hidden" id="canc-reserva-id" />
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Prévia calculada pela procedure <code class="bg-slate-100 px-1 rounded">cancelar_reserva</code> no PostgreSQL (≥7 dias: isento; 2 a 6 dias: 50% da 1ª diária; 0 a 1 dia: 100% da 1ª diária; entrada passada: NO-SHOW com 100% da 1ª diária):
+      </p>
+      <div class="bg-red-50/70 p-4 rounded-xl border border-red-200/80 space-y-1.5 text-xs">
+        <div class="flex justify-between">
+          <span class="text-slate-600">Reserva:</span>
+          <span id="canc-info" class="font-semibold text-slate-900"></span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-600">Status Resultante:</span>
+          <span id="canc-status-resultante" class="font-semibold text-slate-900"></span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-600">Multa Aplicada (RN-04):</span>
+          <span id="canc-multa" class="font-bold text-red-700">R$ 0,00</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-600">Valor Devido Líquido:</span>
+          <span id="canc-devido" class="font-semibold text-slate-900">R$ 0,00</span>
+        </div>
+        <p id="canc-regra-desc" class="text-[11px] text-slate-500 pt-1"></p>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1.5">Motivo do Cancelamento (opcional)</label>
+        <input type="text" id="canc-motivo" maxlength="255" placeholder="Deixe em branco para registrar a descrição automática da faixa" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600" />
+      </div>
+      <div class="pt-2 flex justify-end gap-2">
+        <button type="button" onclick="closeModal('modal-cancelamento')" class="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Manter Reserva</button>
+        <button type="submit" class="px-4 py-2 rounded-lg text-xs font-medium text-white bg-red-600 hover:bg-red-700">Confirmar Cancelamento</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- TOAST -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+  <script>
+    const db = {
+      quartos: [],
+      hospedes: [],
+      servicos: [],
+      reservas: [],
+      consumos: []
+    };
+
+    let currentQuartoFilter = 'TODOS';
+    let currentReservaFilter = 'TODAS';
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function apiRequest(url, options = {}) {
+      const response = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        ...options
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        let msg = data.detail || 'Erro ao comunicar com o servidor.';
+        if (Array.isArray(msg)) {
+          msg = msg.map(err => err.msg).join('; ');
+        }
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    async function syncFromBackend() {
+      try {
+        const estado = await apiRequest('/api/estado');
+        db.quartos = estado.quartos;
+        db.hospedes = estado.hospedes;
+        db.servicos = estado.servicos;
+        db.reservas = estado.reservas;
+        db.consumos = estado.consumos;
+        refreshAllViews();
+      } catch (err) {
+        showToast('Erro de Conexão com Banco', err.message, 'error');
+      }
+    }
+
+    const formatBRL = (val) => Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const formatDateBR = (iso) => {
+      if (!iso) return '-';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    };
+    const getHospede = (id) => db.hospedes.find(h => h.id_hospede === id) || { nome: 'Desconhecido', cpf: '-' };
+    const getQuarto = (id) => db.quartos.find(q => q.id_quarto === id) || { numero: '?', categoria: '-', valor_diaria: 0 };
+    const getServico = (id) => db.servicos.find(s => s.id_servico === id) || { nome: 'Item', preco: 0 };
+
+    function showToast(title, message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const borderClass = type === 'error' ? 'border-l-4 border-l-red-600' : 'border-l-4 border-l-brand-600';
+      toast.className = `bg-white border border-slate-200 ${borderClass} shadow-lg rounded-xl p-4 w-80 transition-all duration-300`;
+
+      const titleEl = document.createElement('p');
+      titleEl.className = 'text-xs font-semibold text-slate-900';
+      titleEl.textContent = title;
+
+      const msgEl = document.createElement('p');
+      msgEl.className = 'text-xs text-slate-500 mt-0.5';
+      msgEl.textContent = message;
+
+      toast.appendChild(titleEl);
+      toast.appendChild(msgEl);
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(`view-${tabId}`).classList.add('active');
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        const isTarget = btn.dataset.nav === tabId;
+        btn.className = isTarget
+          ? 'nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors bg-brand-50 text-brand-700'
+          : 'nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors';
+      });
+
+      const titles = {
+        dashboard: 'Painel Geral',
+        quartos: 'Mapa de Quartos',
+        reservas: 'Reservas & Estadias',
+        consumos: 'Consumos & Serviços',
+        hospedes: 'Cadastro de Hóspedes'
+      };
+      document.getElementById('page-title').textContent = titles[tabId];
+      refreshAllViews();
+    }
+
+    function openModal(id) {
+      if (id === 'modal-reserva') {
+        populateReservaModal();
+      }
+      document.getElementById(id).showModal();
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).close();
+    }
+
+    function getStatusBadge(status) {
+      const labels = {
+        'DISPONIVEL': 'Disponível',
+        'OCUPADO': 'Ocupado',
+        'LIMPEZA': 'Limpeza',
+        'MANUTENCAO': 'Manutenção',
+        'PENDENTE': 'Pendente',
+        'CONFIRMADA': 'Confirmada',
+        'CHECK-IN': 'Check-in Realizado',
+        'CHECK-OUT': 'Finalizada',
+        'CANCELADA': 'Cancelada',
+        'NO-SHOW': 'No-Show'
+      };
+      const map = {
+        'DISPONIVEL': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Disponível': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'OCUPADO': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Ocupado': 'bg-rose-50 text-rose-700 border-rose-200',
+        'LIMPEZA': 'bg-sky-50 text-sky-700 border-sky-200',
+        'Limpeza': 'bg-sky-50 text-sky-700 border-sky-200',
+        'MANUTENCAO': 'bg-slate-100 text-slate-600 border-slate-300',
+        'Manutenção': 'bg-slate-100 text-slate-600 border-slate-300',
+        'PENDENTE': 'bg-yellow-50 text-yellow-700 border-yellow-200',
+        'CONFIRMADA': 'bg-amber-50 text-amber-700 border-amber-200',
+        'CHECK-IN': 'bg-blue-50 text-blue-700 border-blue-200',
+        'CHECK-OUT': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'CANCELADA': 'bg-slate-100 text-slate-500 border-slate-200',
+        'NO-SHOW': 'bg-red-50 text-red-700 border-red-200'
+      };
+      const cls = map[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+      const label = labels[status] || status;
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${cls}">${escapeHtml(label)}</span>`;
+    }
+
+    function renderDashboard() {
+      const totalQuartos = db.quartos.length;
+      const ocupados = db.quartos.filter(q => q.status_codigo === 'OCUPADO').length;
+      const disponiveis = db.quartos.filter(q => q.status_codigo === 'DISPONIVEL').length;
+      const ativas = db.reservas.filter(r => ['PENDENTE', 'CONFIRMADA', 'CHECK-IN'].includes(r.status)).length;
+
+      const receita = db.reservas.reduce((acc, r) => {
+        if (r.status === 'CHECK-OUT') return acc + Number(r.valor_total || 0);
+        if (['CANCELADA', 'NO-SHOW'].includes(r.status)) return acc + Number(r.multa_cancelamento || 0);
+        return acc;
+      }, 0);
+
+      const pct = totalQuartos ? Math.round((ocupados / totalQuartos) * 100) : 0;
+      document.getElementById('kpi-ocupacao').textContent = `${pct}%`;
+      document.getElementById('kpi-ocupacao-sub').textContent = `${ocupados} de ${totalQuartos} quartos ocupados`;
+      document.getElementById('kpi-disponiveis').textContent = disponiveis;
+      document.getElementById('kpi-ativas').textContent = ativas;
+      document.getElementById('kpi-receita').textContent = formatBRL(receita);
+
+      const tbody = document.getElementById('dashboard-reservas-tbody');
+      const recentes = [...db.reservas].reverse().slice(0, 5);
+      tbody.innerHTML = recentes.map(r => {
+        const h = getHospede(r.id_hospede);
+        const q = getQuarto(r.id_quarto);
+        let actionBtn = '<span class="text-xs text-slate-400">—</span>';
+        if (r.status === 'PENDENTE') {
+          actionBtn = `<button onclick="confirmarReserva(${r.id_reserva})" class="text-xs font-medium text-amber-700 hover:underline">Confirmar</button>`;
+        } else if (r.status === 'CONFIRMADA') {
+          actionBtn = `<button onclick="realizarCheckin(${r.id_reserva})" class="text-xs font-medium text-brand-700 hover:underline">Fazer Check-in</button>`;
+        } else if (r.status === 'CHECK-IN') {
+          actionBtn = `<button onclick="openCheckoutModal(${r.id_reserva})" class="text-xs font-medium text-blue-600 hover:underline">Check-out</button>`;
+        }
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-3.5 px-6 font-medium text-slate-900">${escapeHtml(h.nome)}</td>
+            <td class="py-3.5 px-4 text-slate-600">Quarto ${escapeHtml(q.numero)}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-500">${formatDateBR(r.data_checkin)} → ${formatDateBR(r.data_checkout)}</td>
+            <td class="py-3.5 px-4">${getStatusBadge(r.status)}</td>
+            <td class="py-3.5 px-6 text-right">${actionBtn}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const statusList = ['DISPONIVEL', 'OCUPADO', 'LIMPEZA', 'MANUTENCAO'];
+      const labels = {
+        DISPONIVEL: 'Disponível',
+        OCUPADO: 'Ocupado',
+        LIMPEZA: 'Em Limpeza',
+        MANUTENCAO: 'Manutenção'
+      };
+      const colors = {
+        DISPONIVEL: 'bg-emerald-500',
+        OCUPADO: 'bg-rose-500',
+        LIMPEZA: 'bg-sky-500',
+        MANUTENCAO: 'bg-slate-400'
+      };
+      document.getElementById('dashboard-quartos-summary').innerHTML = statusList.map(st => {
+        const count = db.quartos.filter(q => q.status_codigo === st).length;
+        const barPct = totalQuartos ? (count / totalQuartos) * 100 : 0;
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium text-slate-700">${labels[st]}</span>
+              <span class="text-slate-500">${count} un.</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${colors[st]} rounded-full" style="width: ${barPct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterQuartos(status) {
+      currentQuartoFilter = status;
+      document.querySelectorAll('.q-filter-btn').forEach(btn => {
+        const active = btn.dataset.qfilter === status;
+        btn.className = active
+          ? 'q-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-white'
+          : 'q-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100';
+      });
+      renderQuartos();
+    }
+
+    function renderQuartos() {
+      const list = currentQuartoFilter === 'TODOS'
+        ? db.quartos
+        : db.quartos.filter(q => q.status_codigo === currentQuartoFilter);
+
+      document.getElementById('quartos-count').textContent = list.length;
+      const grid = document.getElementById('quartos-grid');
+
+      grid.innerHTML = list.map(q => {
+        const activeRes = db.reservas.find(r => r.id_quarto === q.id_quarto && r.status === 'CHECK-IN');
+        const guestInfo = activeRes
+          ? `<div class="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-600">
+               <i data-lucide="user" class="w-3.5 h-3.5 text-slate-400"></i>
+               <span class="truncate">${escapeHtml(getHospede(activeRes.id_hospede).nome)}</span>
+             </div>`
+          : `<div class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-400">Sem hóspede no momento</div>`;
+
+        let actionButtons = '';
+        if (q.status_codigo === 'LIMPEZA') {
+          actionButtons = `
+            <button onclick="setQuartoStatus(${q.id_quarto}, 'DISPONIVEL')" class="text-[11px] font-medium text-emerald-700 hover:text-emerald-800">
+              Liberar p/ Disponível
+            </button>`;
+        } else if (q.status_codigo === 'MANUTENCAO') {
+          actionButtons = `
+            <button onclick="setQuartoStatus(${q.id_quarto}, 'DISPONIVEL')" class="text-[11px] font-medium text-brand-700 hover:text-brand-800">
+              Concluir Manutenção
+            </button>`;
+        } else if (q.status_codigo === 'DISPONIVEL') {
+          actionButtons = `
+            <button onclick="setQuartoStatus(${q.id_quarto}, 'MANUTENCAO')" class="text-[11px] font-medium text-slate-500 hover:text-slate-800">
+              Mover p/ Manutenção
+            </button>`;
         }
 
-        /**
-         * ============================================================================
-         * 5. HÓSPEDES
-         * ============================================================================
-         */
-        function maskCPF(input) {
-            let v = input.value.replace(/\D/g, '');
-            v = v.replace(/(\d{3})(\d)/, '$1.$2');
-            v = v.replace(/(\d{3})(\d)/, '$1.$2');
-            v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-            input.value = v;
-        }
+        return `
+          <div class="bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between hover:border-slate-300 transition-colors">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-xs font-medium text-slate-400">${escapeHtml(q.andar)}º Andar</span>
+                  <h3 class="text-lg font-bold text-slate-900 leading-tight">Quarto ${escapeHtml(q.numero)}</h3>
+                </div>
+                ${getStatusBadge(q.status)}
+              </div>
+              <div class="mt-3 flex items-center justify-between text-xs text-slate-600">
+                <span>${escapeHtml(q.categoria)} · Até ${escapeHtml(q.capacidade)} pess.</span>
+                <span class="font-semibold text-slate-900">${formatBRL(q.valor_diaria)}/noite</span>
+              </div>
+              ${guestInfo}
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+              ${actionButtons || '<span></span>'}
+              ${q.status_codigo === 'DISPONIVEL' ? `<button onclick="quickReserve(${q.id_quarto})" class="text-xs font-semibold text-brand-700 hover:text-brand-800">Reservar →</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
 
-        function openHospedeModal(returnToReserva = false) {
-            document.getElementById('hosp-return-reserva').value = returnToReserva ? 'true' : 'false';
-            document.getElementById('hosp-nome').value = '';
-            document.getElementById('hosp-cpf').value = '';
-            document.getElementById('hosp-email').value = '';
-            document.getElementById('hosp-telefone').value = '';
-            openModal('modal-hospede');
-        }
-
-        function handleCreateHospede(e) {
-            e.preventDefault();
-            const nome = document.getElementById('hosp-nome').value.trim();
-            const cpf = document.getElementById('hosp-cpf').value.trim();
-            const email = document.getElementById('hosp-email').value.trim();
-            const telefone = document.getElementById('hosp-telefone').value.trim();
-
-            if (db.hospedes.some(h => h.cpf === cpf)) {
-                showToast('CPF Já Cadastrado', `O documento ${cpf} já pertence a outro hóspede.`, 'error');
-                return;
-            }
-
-            const newId = Math.max(...db.hospedes.map(h => h.id_hospede), 0) + 1;
-            db.hospedes.push({ id_hospede: newId, nome, cpf, email, telefone });
-
-            pushAudit('CADASTRO', `Novo hóspede registrado: ${nome}`);
-            showToast('Hóspede Cadastrado', `${nome} salvo com sucesso.`, 'success');
-            closeModal('modal-hospede');
-            refreshAll();
-
-            if (document.getElementById('hosp-return-reserva').value === 'true') {
-                openReservaModal();
-                document.getElementById('res-hospede').value = newId;
-            }
-        }
-
-        function renderHospedes() {
-            const term = (document.getElementById('search-hospede').value || '').toLowerCase();
-            const list = db.hospedes.filter(h => `${h.nome} ${h.cpf} ${h.email}`.toLowerCase().includes(term));
-
-            document.getElementById('hospedes-tbody').innerHTML = list.map(h => {
-                const resValidas = db.reservas.filter(r => r.id_hospede === h.id_hospede && r.status !== 'Cancelada');
-                const ltv = resValidas.reduce((sum, r) => sum + (r.status === 'Finalizada' ? r.valor_total : r.valor_diarias + getTotalConsumosReserva(r.id_reserva)), 0);
-
-                return `
-                    <tr class="hover:bg-slate-50/70 transition">
-                        <td class="py-3 px-5">
-                            <p class="font-semibold text-slate-900">${h.nome}</p>
-                            <span class="font-mono text-[11px] text-slate-400">ID #${h.id_hospede}</span>
-                        </td>
-                        <td class="py-3 px-4 font-mono text-xs text-slate-700">${h.cpf}</td>
-                        <td class="py-3 px-4 text-xs text-slate-600">
-                            <span class="block text-slate-800">${h.email}</span>
-                            <span class="font-mono text-[11px] text-slate-400">${h.telefone}</span>
-                        </td>
-                        <td class="py-3 px-4 text-center font-mono text-xs">${resValidas.length}</td>
-                        <td class="py-3 px-4 text-right font-mono text-xs font-bold text-slate-900 tabular-nums">${fmtBRL(ltv)}</td>
-                        <td class="py-3 px-5 text-right">
-                            <button onclick="openReservaModal(); document.getElementById('res-hospede').value=${h.id_hospede};" class="px-2.5 py-1 rounded text-xs font-semibold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 transition">
-                                + Reservar
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        // Modais & Reset
-        function openModal(id) {
-            const el = document.getElementById(id);
-            el.classList.remove('hidden');
-            el.classList.add('flex');
-            lucide.createIcons();
-        }
-
-        function closeModal(id) {
-            const el = document.getElementById(id);
-            el.classList.add('hidden');
-            el.classList.remove('flex');
-        }
-
-        function resetDemoData() {
-            db = JSON.parse(JSON.stringify(INITIAL_DB));
-            pushAudit('SISTEMA', 'Dados iniciais da recepção restaurados');
-            showToast('Dados Restaurados', 'Os registros iniciais foram recarregados.', 'info');
-            refreshAll();
-        }
-
-        function refreshAll() {
-            renderPainel();
-            renderQuartos();
-            renderReservas();
-            renderServicos();
-            renderHospedes();
-            lucide.createIcons();
-        }
-
-        window.addEventListener('DOMContentLoaded', () => {
-            refreshAll();
+    async function setQuartoStatus(idQuarto, novoStatus) {
+      try {
+        await apiRequest(`/api/quartos/${idQuarto}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: novoStatus })
         });
-    </script>
+        await syncFromBackend();
+        showToast('Status Atualizado', `Unidade atualizada para ${novoStatus}.`);
+      } catch (err) {
+        showToast('Operação Negada', err.message, 'error');
+      }
+    }
+
+    function quickReserve(idQuarto) {
+      openModal('modal-reserva');
+      document.getElementById('res-quarto').value = idQuarto;
+      updateReservaPreview();
+    }
+
+    function filterReservas(status) {
+      currentReservaFilter = status;
+      document.querySelectorAll('.r-filter-btn').forEach(btn => {
+        const active = btn.dataset.rfilter === status;
+        btn.className = active
+          ? 'r-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-white'
+          : 'r-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100';
+      });
+      renderReservas();
+    }
+
+    function renderReservas() {
+      const term = (document.getElementById('reserva-search')?.value || '').toLowerCase();
+      const filtered = db.reservas.filter(r => {
+        const matchStatus = currentReservaFilter === 'TODAS' || r.status === currentReservaFilter;
+        const h = getHospede(r.id_hospede).nome.toLowerCase();
+        const q = String(getQuarto(r.id_quarto).numero).toLowerCase();
+        return matchStatus && (h.includes(term) || q.includes(term));
+      });
+
+      const tbody = document.getElementById('reservas-tbody');
+      tbody.innerHTML = filtered.map(r => {
+        const h = getHospede(r.id_hospede);
+        const q = getQuarto(r.id_quarto);
+        const consumosRes = db.consumos
+          .filter(c => c.id_reserva === r.id_reserva)
+          .reduce((s, c) => s + Number(c.valor_total_item || (c.quantidade * c.valor_unitario)), 0);
+
+        const totalExibido = ['CHECK-OUT', 'CANCELADA', 'NO-SHOW'].includes(r.status)
+          ? Number(r.valor_total || 0)
+          : Number(r.valor_diarias || 0) + consumosRes;
+
+        let actions = '';
+        if (r.status === 'PENDENTE') {
+          actions = `
+            <button onclick="confirmarReserva(${r.id_reserva})" class="px-2.5 py-1 rounded-md text-xs font-medium bg-amber-600 text-white hover:bg-amber-700">Confirmar</button>
+            <button onclick="openCancelamentoModal(${r.id_reserva})" class="px-2.5 py-1 rounded-md text-xs font-medium text-red-600 hover:bg-red-50">Cancelar</button>
+          `;
+        } else if (r.status === 'CONFIRMADA') {
+          actions = `
+            <button onclick="realizarCheckin(${r.id_reserva})" class="px-2.5 py-1 rounded-md text-xs font-medium bg-brand-700 text-white hover:bg-brand-800">Check-in</button>
+            <button onclick="openCancelamentoModal(${r.id_reserva})" class="px-2.5 py-1 rounded-md text-xs font-medium text-red-600 hover:bg-red-50">Cancelar</button>
+          `;
+        } else if (r.status === 'CHECK-IN') {
+          actions = `
+            <button onclick="openCheckoutModal(${r.id_reserva})" class="px-2.5 py-1 rounded-md text-xs font-medium bg-blue-600 text-white hover:bg-blue-700">Check-out</button>
+          `;
+        } else {
+          actions = `<span class="text-xs text-slate-400">Encerrada</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-3.5 px-6 text-xs font-mono text-slate-500">#${escapeHtml(r.id_reserva)}</td>
+            <td class="py-3.5 px-4 font-medium text-slate-900">${escapeHtml(h.nome)}</td>
+            <td class="py-3.5 px-4 text-slate-600">Quarto ${escapeHtml(q.numero)} <span class="text-xs text-slate-400">(${escapeHtml(q.categoria)})</span></td>
+            <td class="py-3.5 px-4 text-xs text-slate-600">${formatDateBR(r.data_checkin)} → ${formatDateBR(r.data_checkout)}</td>
+            <td class="py-3.5 px-4 font-semibold text-slate-900">${formatBRL(totalExibido)}</td>
+            <td class="py-3.5 px-4">${getStatusBadge(r.status)}</td>
+            <td class="py-3.5 px-6 text-right space-x-1">${actions}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function populateReservaModal() {
+      const hospSelect = document.getElementById('res-hospede');
+      hospSelect.innerHTML = db.hospedes.map(h =>
+        `<option value="${escapeHtml(h.id_hospede)}">${escapeHtml(h.nome)} (${escapeHtml(h.cpf)})</option>`
+      ).join('');
+
+      const quartoSelect = document.getElementById('res-quarto');
+      quartoSelect.innerHTML = db.quartos.map(q =>
+        `<option value="${escapeHtml(q.id_quarto)}">Quarto ${escapeHtml(q.numero)} — ${escapeHtml(q.categoria)} (${formatBRL(q.valor_diaria)}/noite)</option>`
+      ).join('');
+
+      const today = new Date();
+      const plus2 = new Date(today);
+      plus2.setDate(today.getDate() + 2);
+      document.getElementById('res-checkin').value = today.toISOString().split('T')[0];
+      document.getElementById('res-checkout').value = plus2.toISOString().split('T')[0];
+      document.getElementById('res-error-box').classList.add('hidden');
+      updateReservaPreview();
+    }
+
+    function updateReservaPreview() {
+      const idQuarto = Number(document.getElementById('res-quarto').value);
+      const dIn = document.getElementById('res-checkin').value;
+      const dOut = document.getElementById('res-checkout').value;
+      const q = getQuarto(idQuarto);
+
+      if (!dIn || !dOut) return;
+      const diff = Math.round((new Date(dOut) - new Date(dIn)) / (1000 * 60 * 60 * 24));
+      const dias = diff > 0 ? diff : 0;
+      document.getElementById('res-preview-dias').textContent = `${dias} ${dias === 1 ? 'diária' : 'diárias'}`;
+      document.getElementById('res-preview-valor').textContent = formatBRL(dias * Number(q.valor_diaria || 0));
+    }
+
+    async function handleCreateReserva(e) {
+      e.preventDefault();
+      const idHospede = Number(document.getElementById('res-hospede').value);
+      const idQuarto = Number(document.getElementById('res-quarto').value);
+      const numeroHospedes = Number(document.getElementById('res-num-hospedes').value);
+      const dIn = document.getElementById('res-checkin').value;
+      const dOut = document.getElementById('res-checkout').value;
+      const errBox = document.getElementById('res-error-box');
+
+      try {
+        await apiRequest('/api/reservas', {
+          method: 'POST',
+          body: JSON.stringify({
+            id_hospede: idHospede,
+            id_quarto: idQuarto,
+            numero_hospedes: numeroHospedes,
+            data_checkin: dIn,
+            data_checkout: dOut
+          })
+        });
+        errBox.classList.add('hidden');
+        closeModal('modal-reserva');
+        await syncFromBackend();
+        showToast('Reserva Confirmada', `Quarto ${getQuarto(idQuarto).numero} reservado.`);
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    async function confirmarReserva(idReserva) {
+      try {
+        await apiRequest(`/api/reservas/${idReserva}/confirmar`, { method: 'POST' });
+        await syncFromBackend();
+        showToast('Reserva Confirmada', `Reserva #${idReserva} confirmada.`);
+      } catch (err) {
+        showToast('Erro ao Confirmar', err.message, 'error');
+      }
+    }
+
+    async function realizarCheckin(idReserva) {
+      try {
+        await apiRequest(`/api/reservas/${idReserva}/checkin`, { method: 'POST' });
+        await syncFromBackend();
+        showToast('Check-in Realizado', 'Hóspede acomodado e quarto marcado como OCUPADO.');
+      } catch (err) {
+        showToast('Erro no Check-in', err.message, 'error');
+      }
+    }
+
+    async function openCheckoutModal(idReserva) {
+      const r = db.reservas.find(res => res.id_reserva === idReserva);
+      if (!r) return;
+      const h = getHospede(r.id_hospede);
+      const q = getQuarto(r.id_quarto);
+
+      try {
+        const preview = await apiRequest(`/api/reservas/${idReserva}/preview-checkout`, { method: 'POST' });
+
+        document.getElementById('co-reserva-id').value = idReserva;
+        document.getElementById('co-info-hospede').textContent = `${h.nome} · Quarto ${q.numero}`;
+        document.getElementById('co-val-diarias').textContent = formatBRL(preview.valor_diarias);
+        document.getElementById('co-val-desconto').textContent = `${preview.percentual_desconto}%`;
+        document.getElementById('co-val-consumos').textContent = formatBRL(preview.total_consumos);
+        document.getElementById('co-val-taxa').textContent = formatBRL(preview.taxa_checkout);
+        document.getElementById('co-val-final').textContent = formatBRL(preview.valor_final);
+        document.getElementById('co-val-ja-pago').textContent = formatBRL(preview.ja_pago);
+        document.getElementById('co-val-saldo').textContent = formatBRL(preview.saldo_a_pagar);
+        document.getElementById('co-valor-recebido').value = Number(preview.saldo_a_pagar).toFixed(2);
+
+        openModal('modal-checkout');
+      } catch (err) {
+        showToast('Erro ao Calcular Check-out', err.message, 'error');
+      }
+    }
+
+    async function handleConfirmCheckout(e) {
+      e.preventDefault();
+      const idReserva = Number(document.getElementById('co-reserva-id').value);
+      const valorRecebido = Number(document.getElementById('co-valor-recebido').value) || 0;
+      const forma = document.getElementById('co-forma').value;
+
+      try {
+        await apiRequest('/api/reservas/checkout', {
+          method: 'POST',
+          body: JSON.stringify({
+            id_reserva: idReserva,
+            valor_recebido: valorRecebido,
+            forma_pagamento: forma
+          })
+        });
+        closeModal('modal-checkout');
+        await syncFromBackend();
+        showToast('Check-out Concluído', 'Conta encerrada e quarto encaminhado para limpeza.');
+      } catch (err) {
+        showToast('Erro na Procedure Checkout', err.message, 'error');
+      }
+    }
+
+    async function openCancelamentoModal(idReserva) {
+      const r = db.reservas.find(res => res.id_reserva === idReserva);
+      if (!r) return;
+      const h = getHospede(r.id_hospede);
+      const q = getQuarto(r.id_quarto);
+
+      try {
+        const preview = await apiRequest(`/api/reservas/${idReserva}/preview-cancelamento`, { method: 'POST' });
+
+        document.getElementById('canc-reserva-id').value = idReserva;
+        document.getElementById('canc-info').textContent = `#${idReserva} — ${h.nome} (Qto ${q.numero})`;
+        document.getElementById('canc-status-resultante').textContent = preview.status_reserva;
+        document.getElementById('canc-multa').textContent = formatBRL(preview.taxa_multa_aplicada);
+        document.getElementById('canc-devido').textContent = formatBRL(preview.valor_devido);
+        document.getElementById('canc-regra-desc').textContent = preview.motivo_cancelamento || '';
+        document.getElementById('canc-motivo').value = '';
+
+        openModal('modal-cancelamento');
+      } catch (err) {
+        showToast('Erro ao Simular Cancelamento', err.message, 'error');
+      }
+    }
+
+    async function handleConfirmCancelamento(e) {
+      e.preventDefault();
+      const idReserva = Number(document.getElementById('canc-reserva-id').value);
+      const motivo = document.getElementById('canc-motivo').value;
+
+      try {
+        const resp = await apiRequest('/api/reservas/cancelar', {
+          method: 'POST',
+          body: JSON.stringify({ id_reserva: idReserva, motivo })
+        });
+        closeModal('modal-cancelamento');
+        await syncFromBackend();
+        showToast('Cancelamento Processado', resp.mensagem);
+      } catch (err) {
+        showToast('Erro ao Cancelar Reserva', err.message, 'error');
+      }
+    }
+
+    function renderConsumos() {
+      const ativas = db.reservas.filter(r => r.status === 'CHECK-IN');
+      const resSelect = document.getElementById('consumo-reserva-select');
+      resSelect.innerHTML = ativas.length
+        ? ativas.map(r => `<option value="${escapeHtml(r.id_reserva)}">Quarto ${escapeHtml(getQuarto(r.id_quarto).numero)} — ${escapeHtml(getHospede(r.id_hospede).nome)}</option>`).join('')
+        : '<option value="">Nenhuma estadia ativa no momento</option>';
+
+      const srvSelect = document.getElementById('consumo-servico-select');
+      srvSelect.innerHTML = db.servicos.map(s =>
+        `<option value="${escapeHtml(s.id_servico)}">${escapeHtml(s.nome)} (${formatBRL(s.preco)})</option>`
+      ).join('');
+
+      let totalGeral = 0;
+      const tbody = document.getElementById('consumos-tbody');
+      tbody.innerHTML = db.consumos.map(c => {
+        const r = db.reservas.find(res => res.id_reserva === c.id_reserva) || {};
+        const h = getHospede(r.id_hospede);
+        const q = getQuarto(r.id_quarto);
+        const s = getServico(c.id_servico);
+        const sub = Number(c.valor_total_item || (c.quantidade * c.valor_unitario));
+        totalGeral += sub;
+
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-3.5 px-6 font-medium text-slate-900">Qto ${escapeHtml(q.numero)} <span class="text-xs font-normal text-slate-500">· ${escapeHtml(h.nome)}</span></td>
+            <td class="py-3.5 px-4 text-slate-700">${escapeHtml(s.nome)}</td>
+            <td class="py-3.5 px-4 text-slate-600">${escapeHtml(c.quantidade)}x</td>
+            <td class="py-3.5 px-4 text-xs text-slate-500">${escapeHtml(c.data_hora)}</td>
+            <td class="py-3.5 px-6 text-right font-semibold text-slate-900">${formatBRL(sub)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('consumos-total-badge').textContent = `Total: ${formatBRL(totalGeral)}`;
+    }
+
+    async function handleAddConsumo(e) {
+      e.preventDefault();
+      const idReserva = Number(document.getElementById('consumo-reserva-select').value);
+      const idServico = Number(document.getElementById('consumo-servico-select').value);
+      const qtd = Number(document.getElementById('consumo-qtd').value);
+      if (!idReserva) return showToast('Sem Estadia Ativa', 'Realize check-in antes de lançar consumos.', 'error');
+
+      try {
+        await apiRequest('/api/consumos', {
+          method: 'POST',
+          body: JSON.stringify({ id_reserva: idReserva, id_servico: idServico, quantidade: qtd })
+        });
+        await syncFromBackend();
+        showToast('Consumo Registrado', `${qtd}x ${getServico(idServico).nome} adicionado à conta.`);
+      } catch (err) {
+        showToast('Erro ao Lançar Consumo', err.message, 'error');
+      }
+    }
+
+    function renderHospedes() {
+      const term = (document.getElementById('hospede-search')?.value || '').toLowerCase();
+      const list = db.hospedes.filter(h =>
+        h.nome.toLowerCase().includes(term) || h.cpf.toLowerCase().includes(term)
+      );
+
+      const tbody = document.getElementById('hospedes-tbody');
+      tbody.innerHTML = list.map(h => {
+        const countRes = db.reservas.filter(r => r.id_hospede === h.id_hospede).length;
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-3.5 px-6 font-medium text-slate-900">${escapeHtml(h.nome)}</td>
+            <td class="py-3.5 px-4 font-mono text-xs text-slate-600">${escapeHtml(h.cpf)}</td>
+            <td class="py-3.5 px-4 text-slate-600">${escapeHtml(h.email)}</td>
+            <td class="py-3.5 px-4 text-slate-600">${escapeHtml(h.telefone)}</td>
+            <td class="py-3.5 px-6 text-right text-xs font-semibold text-slate-700">${countRes}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function maskCPF(input) {
+      let v = input.value.replace(/\D/g, '').slice(0, 11);
+      v = v.replace(/(\d{3})(\d)/, '$1.$2');
+      v = v.replace(/(\d{3})(\d)/, '$1.$2');
+      v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+      input.value = v;
+    }
+
+    function maskTelefone(input) {
+      let v = input.value.replace(/\D/g, '').slice(0, 11);
+      if (v.length > 10) {
+        v = v.replace(/^(\d{2})(\d{5})(\d{4}).*/, '($1) $2-$3');
+      } else if (v.length > 6) {
+        v = v.replace(/^(\d{2})(\d{4})(\d{0,4}).*/, '($1) $2-$3');
+      } else if (v.length > 2) {
+        v = v.replace(/^(\d{2})(\d{0,5})/, '($1) $2');
+      } else if (v.length > 0) {
+        v = v.replace(/^(\d*)/, '($1');
+      }
+      input.value = v;
+    }
+
+    async function handleCreateHospede(e) {
+      e.preventDefault();
+      const nome = document.getElementById('hosp-nome').value.trim();
+      const cpf = document.getElementById('hosp-cpf').value.trim();
+      const email = document.getElementById('hosp-email').value.trim();
+      const telefone = document.getElementById('hosp-tel').value.trim();
+
+      try {
+        await apiRequest('/api/hospedes', {
+          method: 'POST',
+          body: JSON.stringify({ nome, cpf, email, telefone })
+        });
+        e.target.reset();
+        closeModal('modal-hospede');
+        await syncFromBackend();
+        showToast('Hóspede Cadastrado', `${nome} adicionado ao banco.`);
+      } catch (err) {
+        showToast('Erro ao Cadastrar Hóspede', err.message, 'error');
+      }
+    }
+
+    function refreshAllViews() {
+      renderDashboard();
+      renderQuartos();
+      renderReservas();
+      renderConsumos();
+      renderHospedes();
+      lucide.createIcons();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const now = new Date();
+      document.getElementById('current-date-display').textContent = now.toLocaleDateString('pt-BR', {
+        weekday: 'short', day: '2-digit', month: 'long', year: 'numeric'
+      });
+      syncFromBackend();
+    });
+  </script>
 </body>
 </html>
