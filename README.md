@@ -113,6 +113,30 @@ Porta 5432 ocupada? Use `PG_PORT=5433 docker compose up -d --wait`. Mudou um `.s
 | Serviço | Porta | Usuário | Senha (**somente laboratório**) |
 |---|---|---|---|
 | PostgreSQL 17 (`hotel`) | 5432 | `hotel` | `hotel_lab_pwd` (definida no `docker-compose.yml`) |
+| API e tela web (opcional) | 8000, só em `127.0.0.1` | sem login | não usa senha própria; fala com o banco pelo `PG_DSN` do compose |
+
+### 4.0 API e tela web (opcional)
+
+A aplicação oficial é em Python: o fluxo de linha de comando `python/main.py` e a API `python/api.py` (FastAPI). A tela em `frontend/index.html` é um complemento servido pela própria API; ela **não guarda dado nem regra**: toda operação chama o banco, e as regras (RN-02, RN-04, RN-05, RN-08, RN-09) continuam nas procedures e nos triggers.
+
+```bash
+docker compose --profile apps up -d --wait api    # sobe o banco (se preciso) e a API
+# abra http://localhost:8000          (tela)
+#       http://localhost:8000/docs    (documentação interativa da API)
+docker compose --profile apps down -v             # limpar tudo
+```
+
+A API **não sobe** no `docker compose up -d --wait`, para a subida oficial não depender da porta 8000. A tela precisa de internet para carregar o estilo e os ícones (CDN).
+
+| Operação da tela | Rota da API | O que o banco faz |
+|---|---|---|
+| Carregar quartos, reservas e hóspedes | `GET /api/estado` | consulta (status do quarto vem de `quarto.status_quarto`) |
+| Criar reserva | `POST /api/reservas` | `INSERT` na `reserva`; `trg_reserva_sobreposicao` e `trg_reserva_validacao` respondem `HOTEL-005`, `HOTEL-003` e `HOTEL-004` |
+| Prévia e execução do cancelamento | `POST /api/reservas/{id}/preview-cancelamento` e `POST /api/reservas/cancelar` | `cancelar_reserva` (a prévia roda a procedure e desfaz com `ROLLBACK`) |
+| Prévia e execução do check-out | `POST /api/reservas/{id}/preview-checkout` e `POST /api/reservas/checkout` | `fazer_checkout` (desconto, taxa e saldo calculados pelo banco) |
+| Confirmação, check-in, consumo, hóspede e manutenção | `POST /api/reservas/{id}/confirmar`, `POST /api/reservas/{id}/checkin`, `POST /api/consumos`, `POST /api/hospedes`, `PATCH /api/quartos/{id}/status` | `UPDATE` e `INSERT` diretos, validados pelos triggers e pelas constraints |
+
+Os erros de negócio (`HOTEL-00x`) chegam à tela com a mensagem do banco. Os testes da API estão em `tests/unit/test_api.py`.
 
 ### 4.1 Estrutura do repositório
 
@@ -124,7 +148,8 @@ Porta 5432 ocupada? Use `PG_PORT=5433 docker compose up -d --wait`. Mudou um `.s
 ├── postgresql/          # 01_ddl · 02_inserts · 03_consultas · 03_consultas_todas_pgadmin · 04_indices
 ├── procedures/          # postgresql_procedures.sql (2 procedures e 2 triggers)
 ├── performance/         # carga_massa.sql · medir_antes_depois.sql
-├── python/              # main.py (aplicação) · gerar_consultas_pgadmin.py · requirements.txt
+├── python/              # main.py (aplicação) · api.py (API FastAPI) · gerar_consultas_pgadmin.py · requirements.txt
+├── frontend/            # index.html (tela web servida pela API; complemento)
 ├── tests/               # unit/ (pytest) · test_*.sql · casos-de-teste/ (roteiro BDD e relatórios)
 ├── docs/                # ia-log.md e logs de IA por integrante
 └── docker/              # Dockerfile.python · postgres-init.sh
@@ -132,7 +157,7 @@ Porta 5432 ocupada? Use `PG_PORT=5433 docker compose up -d --wait`. Mudou um `.s
 
 ### 4.2 O que foi testado
 
-289 testes em pytest + psycopg, rodando contra o banco do compose (cada teste é revertido com ROLLBACK; os de concorrência usam duas conexões reais e apagam o que criaram). Os testes seguem os requisitos de `regras.md`, não o código. O roteiro BDD completo (Given/When/Then) está em [`tests/casos-de-teste/roteiro-ct.md`](tests/casos-de-teste/roteiro-ct.md).
+292 testes em pytest + psycopg, rodando contra o banco do compose (cada teste é revertido com ROLLBACK; os de concorrência usam duas conexões reais e apagam o que criaram). Os testes seguem os requisitos de `regras.md`, não o código. O roteiro BDD completo (Given/When/Then) está em [`tests/casos-de-teste/roteiro-ct.md`](tests/casos-de-teste/roteiro-ct.md).
 
 | Arquivo de teste (`tests/unit/`) | Nº de testes | O que verifica |
 |---|---|---|
@@ -145,7 +170,8 @@ Porta 5432 ocupada? Use `PG_PORT=5433 docker compose up -d --wait`. Mudou um `.s
 | `test_ct_u_consultas.py` | 13 | As 10 consultas com resultado esperado calculado à mão; as técnicas exigidas (JOIN, window, agregação, `NOT EXISTS`) |
 | `test_ct_u_contrato_procedures.py` | 18 | Contrato das procedures e do trigger (códigos de erro estáveis, sem COMMIT) e consistência financeira dos dados de exemplo |
 | `test_ct_u_indices.py` | 4 | Os 6 índices existem, cobrem as colunas previstas e toda FK usada em JOIN tem índice |
-| **Total** | **289** | |
+| `test_api.py` | 3 | A API: `/api/estado` devolve as entidades e o `status_quarto`, cadastro inválido de hóspede é recusado e o fluxo reserva, prévia e cancelamento segue a RN-04 |
+| **Total** | **292** | |
 
 Há também `tests/test_procedures.sql` e `tests/test_trigger_sobreposicao.sql`, para rodar no `psql`.
 
@@ -229,7 +255,7 @@ Só o que de fato aconteceu; cada linha tem registro correspondente na seção 7
 
 **Ferramentas e modelos:** Claude Sonnet 5.5 (pelo chat do claude.ai e pelo Claude Code, na frente de testes); Gemini 3.1 Pro (DER e DDL iniciais); OpenCode com Nemotron 3 (Docker e pgAdmin; a versão exata está no log de João). **Skills do repositório:** nenhuma.
 **Configuração versionada:** `opencode.json` (`git push` negado e demais comandos com `ask`, no formato `permissions` da documentação atual do OpenCode) e `AGENTS.md`. Nenhuma ferramenta executou `git push`. Nenhum dado pessoal real foi enviado: os dados de exemplo são fictícios.
-**Logs completos:** [`docs/ia-log.md`](docs/ia-log.md) (23 registros), [`docs/log-AI-Amanda.md`](docs/log-AI-Amanda.md), [`docs/Log-IA-Joao`](docs/Log-IA-Joao) e [`docs/log_AI_DER_DLL.md`](docs/log_AI_DER_DLL.md).
+**Logs completos:** [`docs/ia-log.md`](docs/ia-log.md) (24 registros), [`docs/log-AI-Amanda.md`](docs/log-AI-Amanda.md), [`docs/Log-IA-Joao`](docs/Log-IA-Joao), [`docs/log-AI-Yuri.md`](docs/log-AI-Yuri.md) e [`docs/log_AI_DER_DLL.md`](docs/log_AI_DER_DLL.md). **Pendente:** o registro de IA de quem fez a API e a tela (Rafaela) ainda não está em `docs/`; a linha 11 abaixo registra só a revisão feita com o Claude Code.
 
 ### 7.1 Registros
 
@@ -245,6 +271,7 @@ Só o que de fato aconteceu; cada linha tem registro correspondente na seção 7
 | 8 | `tests/unit/test_ct_u_consultas.py` | (Claude) Testes das 10 consultas com valor esperado à mão | **Erro real:** rodar o arquivo inteiro como uma instrução escondeu que só a Q08 estava quebrada | Cada consulta passou a rodar isolada; a Q08 foi corrigida e todos os testes passam |
 | 9 | `regras.md`, `README.md`, `AGENTS.md` | (Claude) Alinhar nomes de status e caminhos ao DDL | **Omissão:** o relatório listava só os três nomes de status que divergiam do DDL; o banco também usa `PENDENTE`, que a documentação não citava | `PENDENTE` incluído no `regras.md`; caminhos corrigidos; testes impedem a volta |
 | 10 | `postgresql/03_consultas.sql`, `postgresql/04_indices.sql`, `performance/carga_massa.sql` | (Claude) Revisão final contra o enunciado | **Erro real:** comentários de Q05, Q06, Q07 e Q09 contradiziam os dados; a justificativa limitava os índices a 3 e deixava duas FKs de JOIN sem índice; a massa dava consumos a só 2 serviços; `opencode.json` fora do formato documentado. Revisões anteriores da própria IA não tinham apontado | Comentários refeitos a partir da execução das 10 consultas, 2 índices criados e medidos (um sem ganho, registrado), carga corrigida, 4 colunas `NOT NULL` como no DER, e-mails `example.com`; 289 testes |
+| 11 | `python/api.py`, `frontend/index.html`, `docker-compose.yml` | (Claude Code) Revisar a PR #37 (API FastAPI e tela web), testando o merge com a `main` | **Defeitos que a revisão achou no código da API e da tela** (a origem, humana ou de IA, deve estar no log de quem escreveu): `status_manutencao` inexistente (a tela não carregava, erro 500), multa mostrada diferente da gravada, check-out com valor pago calculado pela API, regra de cancelamento da tela diferente da RN-04, serviço `api` no comando oficial. **Erros da própria IA na revisão:** sugeriu `git archive` para o .zip da entrega (o enunciado exige a `.git`); a 1ª chamada de teste com `curl` e acento deu erro de corpo (falha do teste, não da API); um ajuste de formatação do comentário falhou e a revisão saiu com o layout simples, corrigida depois. **Limitação:** a tela e o escape de HTML não foram testados no navegador | PR #37 revertida (#38) e refeita (#39): a API lê `status_quarto`, multa e valores vêm do banco, prévias de cancelamento e check-out com `ROLLBACK`, campos validados, `tests/unit/test_api.py`; 292 testes; README com a seção 4.0 |
 
 ### 7.2 Reflexão do grupo
 
@@ -258,8 +285,10 @@ Só o que de fato aconteceu; cada linha tem registro correspondente na seção 7
 ### Checklist antes da tag v1.0.0
 
 - [x] `docker compose up -d --wait` sobe do zero, sem erro
-- [x] `docker compose run --rm testes` verde (289 testes)
+- [x] `docker compose run --rm testes` verde (292 testes)
 - [x] `performance/explain_antes_depois.txt` gerado e a tabela da seção 5 preenchida com a saída real (refazer a medição antes da entrega, se o DDL mudar)
 - [x] Imagem do DER gerada (seção 2) e adicionada ao README (gerar de novo se o `.puml` mudar)
 - [ ] Nenhuma senha real, chave de API ou `.env` no Git (`git log -p`)
 - [ ] Todos os integrantes com commits e capazes de explicar o próprio trecho
+- [ ] Registro de IA da API e da tela (Rafaela) em `docs/` e linkado na seção 7
+- [ ] Tela testada no navegador (carregar, reservar, cancelar, check-out, nome com HTML no cadastro)
