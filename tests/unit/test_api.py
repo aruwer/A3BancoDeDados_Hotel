@@ -10,7 +10,11 @@ ROOT_DIR = Path(__file__).resolve().parents[2]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from python.api import DB_DSN, app
+from decimal import Decimal
+
+from pydantic import ValidationError
+
+from python.api import DB_DSN, CheckoutRequest, app
 
 client = TestClient(app)
 
@@ -68,3 +72,16 @@ def test_fluxo_api_reserva_preview_cancelamento_rn04():
             assert prev["taxa_multa_aplicada"] == round(quarto_livre["valor_diaria"] * 0.5, 2)
 
         conn.rollback()
+
+
+def test_valor_recebido_do_checkout_e_decimal_com_duas_casas():
+    """Dinheiro nunca fica em float: o JSON do navegador chega com ruído binário e vira Decimal com 2 casas."""
+    req = CheckoutRequest(id_reserva=1, valor_recebido=1315.1000000000001)
+    assert isinstance(req.valor_recebido, Decimal)
+    assert req.valor_recebido == Decimal("1315.10")
+    for invalido in (-1, 123456789.99, True):
+        try:
+            CheckoutRequest(id_reserva=1, valor_recebido=invalido)
+        except ValidationError:
+            continue
+        raise AssertionError(f"valor_recebido={invalido!r} deveria ser recusado")

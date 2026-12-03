@@ -73,8 +73,19 @@ class ReservaCreate(BaseModel):
 
 class CheckoutRequest(BaseModel):
     id_reserva: int = Field(gt=0)
-    valor_recebido: float = Field(ge=0)
+    # Dinheiro sempre em Decimal (regras.md, seção 11): float perde centavos e o CALL pode não achar a procedure.
+    valor_recebido: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
     forma_pagamento: Literal["PIX", "DINHEIRO", "CARTAO_CREDITO", "CARTAO_DEBITO"] = "PIX"
+
+    @field_validator("valor_recebido", mode="before")
+    @classmethod
+    def arredondar_centavos(cls, v):
+        """O JSON do navegador traz float (ex.: 1315.1000000000001); arredonda a 2 casas antes de validar."""
+        if isinstance(v, bool):
+            raise ValueError("Valor inválido.")
+        if isinstance(v, (int, float)):
+            return Decimal(str(v)).quantize(Decimal("0.01"))
+        return v
 
 
 class CancelarRequest(BaseModel):
@@ -230,7 +241,7 @@ def criar_reserva(payload: ReservaCreate):
                 if not row:
                     raise HTTPException(status_code=404, detail="Quarto não encontrado.")
 
-                valor_bruto = float(row["valor_diaria_base"]) * dias
+                valor_bruto = row["valor_diaria_base"] * dias
 
                 cur.execute("""
                     INSERT INTO reserva (
@@ -428,7 +439,7 @@ def lancar_consumo(payload: ConsumoCreate):
                 if not srv:
                     raise HTTPException(status_code=404, detail="Serviço não encontrado.")
 
-                total_item = float(srv["valor_unitario"]) * payload.quantidade
+                total_item = srv["valor_unitario"] * payload.quantidade
                 cur.execute("""
                     INSERT INTO consumo_servico (id_reserva, id_servico, quantidade, valor_total_item)
                     VALUES (%s, %s, %s, %s);
